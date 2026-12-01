@@ -27,7 +27,16 @@ See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
 Fixes for the five serving gates that failed on Colab TPU v5e
 (`gdn2_colab_inference_checks`, 2026-11-24). Each has a scaled-down CPU
 interpret regression test (`tests/test_inference_v03.py::test_tpu_gate_*`),
-red before the fix and green after. TPU confirmation is still pending.
+red before the fix and green after. Confirmed on Kaggle TPU v5e 2026-11-29: all
+`FIX_*` serving gates pass on the committed module
+(`attestation/v04-tpu-campaign-20261129`).
+
+### Known issue (training, found by the same campaign)
+- With the default `diag="btl"`, `bs2=32`, the `dg` gradient has relative L2
+  0.65-0.70 at `g=-5` (the `g_max` domain edge) on TPU; it passes at `g=-4.5`.
+  `bs2=16` with `g_max=5` passes (+10-21% forward+VJP), `diag="lean"` passes
+  (+64-83%). Not fixed yet: the default is an owner decision
+  (`attestation/v04-decay-ab-20261201`).
 
 ### Fixed
 - **Segment ids in later launches** (`A_segment_offsets_in_second_launch`,

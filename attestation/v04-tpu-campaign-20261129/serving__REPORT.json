@@ -1,0 +1,1220 @@
+{
+  "notebook": "serving",
+  "env": {
+    "device": {
+      "pid": 7556,
+      "selected_mask": "0",
+      "device": "TPU_0(process=0,(0,0,0,0))",
+      "kind": "TPU v5 lite",
+      "coords": [
+        0,
+        0,
+        0
+      ],
+      "accel_fds": [],
+      "jax": "0.11.2"
+    },
+    "jax": "0.11.2",
+    "jaxlib": "0.11.2",
+    "libtpu": "0.0.48",
+    "numpy": "2.5.4",
+    "python": "3.12.16 (main, Nov  5 2026, 09:38:44) [GCC 14.2.0]",
+    "libtpu_init_args": " --xla_tpu_use_enhanced_launch_barrier=true",
+    "config": {
+      "bt": 128,
+      "bc": 64,
+      "mb": 8,
+      "score_bs": 128,
+      "bs2": 32,
+      "diag": "btl",
+      "diff_clip": 20.0,
+      "clip": 10000.0,
+      "wy_eps": 0.001,
+      "dot_mode": "highest",
+      "solve_dot_mode": "bf16x3",
+      "b3_dot_mode": "bf16x3",
+      "group": null,
+      "max_chunks_per_call": 32,
+      "interpret": false,
+      "vmem_mb": 150.0,
+      "g_max": 5.0
+    },
+    "inference_sha256": "bc3ba58b443a5971d3c9fb3e90cb2db2b20b0452a6309b0640c741ed2ebfdfeb",
+    "candidate_sha256": "2f65de68131684627de72754ec4aa1683caacf0f200f5c02ff524583735deada",
+    "inference_fixed": {
+      "source": "atomic-ops git",
+      "commit": "fb4018159ba9a6ea29f089ccf9bd4fc36ec9ad21",
+      "sha256": "48428c0a5c6c1cee1927ea9cf22223eb7b1ef9c96cbfe13b003e63f957ed6864"
+    }
+  },
+  "gates": {
+    "A_prefill_fp32_with_tail": {
+      "ok": true,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.000245098078789719,
+          "max_abs": 7.117539644241333e-05
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0002741628475437263,
+          "max_abs": 7.023289799690247e-05
+        }
+      },
+      "pass": true
+    },
+    "A_prefill_bf16_inputs_and_state": {
+      "ok": true,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.00035178173893683605,
+          "max_abs": 0.0005245916545391083
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0032287821690945347,
+          "max_abs": 0.0023612380027770996
+        }
+      },
+      "pass": true
+    },
+    "A_per_row_segments_cross_launch_and_tail": {
+      "ok": true,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.00024009934411533824,
+          "max_abs": 6.57886266708374e-05
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0002631027653343435,
+          "max_abs": 6.659701466560364e-05
+        }
+      },
+      "pass": true
+    },
+    "A_row_specific_cu_seqlens": {
+      "ok": true,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.00024009934411533824,
+          "max_abs": 6.57886266708374e-05
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0002631027653343435,
+          "max_abs": 6.659701466560364e-05
+        }
+      },
+      "pass": true
+    },
+    "A_segment_offsets_in_second_launch": {
+      "ok": false,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.18603866042838482,
+          "max_abs": 0.1796373352408409
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.13884691860852633,
+          "max_abs": 0.03630990535020828
+        }
+      },
+      "pass": false
+    },
+    "A_tail_only_preserves_nonzero_h0": {
+      "ok": false,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.9009342928812679,
+          "max_abs": 0.10719142109155655
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.8908331921241229,
+          "max_abs": 0.11723694391548634
+        }
+      },
+      "pass": false
+    },
+    "A_reject_segment_inside_chunk": {
+      "ok": true,
+      "pass": true,
+      "message": "document boundary inside chunk 1 of batch row 0 (tokens start at 128): split the sequence at document boundaries before calling chunk_forward_inference (chunk-granularity resets only)"
+    },
+    "A_reject_cu_seqlen_inside_chunk": {
+      "ok": false,
+      "pass": false,
+      "message": "A boundary inside a full chunk was accepted."
+    },
+    "A_reject_negative_gate_outside_domain": {
+      "ok": true,
+      "pass": true,
+      "message": "g outside the layer domain: min(g) < -g_max=5.0 (the layer constructs g = -min(softplus(...), g_max); clamp or fix the projection before calling)"
+    },
+    "A_prefill_decode_fp32_and_row_reset": {
+      "ok": true,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.00022909776119637803,
+          "max_abs": 6.749480962753296e-05
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.00013685631195196925,
+          "max_abs": 4.6312808990478516e-05
+        }
+      },
+      "pass": true
+    },
+    "A_prefill_decode_bf16_drift": {
+      "ok": true,
+      "limit_relative_l2": 0.03,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.002328990218457032,
+          "max_abs": 0.0015924759209156036
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.007040095466277898,
+          "max_abs": 0.003874555230140686
+        }
+      },
+      "pass": true
+    },
+    "A_checkpoint_gate_formula_on_synthetic_projections": {
+      "ok": true,
+      "limit_relative_l2": 0.002,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "A_decode_nonfinite_cleanup_and_per_head_cap": {
+      "ok": true,
+      "pass": true,
+      "head_norms": [
+        [
+          0.04999999701976776,
+          0.04999999701976776
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "A_decode_jittable": {
+      "ok": false,
+      "error": "Traceback (most recent call last):\n  File \"/kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serving.py\", line 23, in gate\n    details = fn() or {}\n              ^^^^\n  File \"/kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serving.py\", line 209, in <lambda>\n    gate('A_decode_jittable',lambda:jittable('decode'))\n                                    ^^^^^^^^^^^^^^^^^^\n  File \"/kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serving.py\", line 181, in jittable\n    jax.block_until_ready(jax.jit(lambda x,s:token(x,s))(args,h))\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serving.py\", line 181, in <lambda>\n    jax.block_until_ready(jax.jit(lambda x,s:token(x,s))(args,h))\n                                             ^^^^^^^^^^\n  File \"/kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serving.py\", line 106, in token\n    return decode_step(*xs, state, scale=1., cfg=cfg_default, **kw)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serial-serving-source/atomic_gdn2/inference.py\", line 189, in decode_step\n    o = jnp.asarray(np.asarray(o))\n                    ^^^^^^^^^^^^^\njax.errors.TracerArrayConversionError: The numpy.ndarray conversion method __array__() was called on traced array with shape float32[1,2,128]\nThe error occurred while tracing the function <lambda> at /kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serving.py:181 for jit. This concrete value was not available in Python because it depends on the values of the arguments x[0], x[1], x[2], x[3], x[4], x[5], and s.\nSee https://docs.jax.dev/en/latest/errors.html#jax.errors.TracerArrayConversionError\n--------------------\nFor simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n"
+    },
+    "A_prefill_jittable": {
+      "ok": false,
+      "error": "Traceback (most recent call last):\n  File \"/kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serving.py\", line 23, in gate\n    details = fn() or {}\n              ^^^^\n  File \"/kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serving.py\", line 210, in <lambda>\n    gate('A_prefill_jittable',lambda:jittable('prefill'))\n                                     ^^^^^^^^^^^^^^^^^^^\n  File \"/kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serving.py\", line 183, in jittable\n    jax.block_until_ready(jax.jit(prefill)(xs))\n                          ^^^^^^^^^^^^^^^^^^^^\n  File \"/kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serving.py\", line 103, in prefill\n    return chunk_forward_inference(*xs[:-1], scale=1., cfg=cfg, h0=xs[-1], **kw)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serial-serving-source/atomic_gdn2/inference.py\", line 376, in chunk_forward_inference\n    h = jnp.asarray(np.asarray(hf))\n                    ^^^^^^^^^^^^^^\njax.errors.TracerArrayConversionError: The numpy.ndarray conversion method __array__() was called on traced array with shape float32[1,2,128,128]\nThe error occurred while tracing the function prefill at /kaggle/temp/atomic-gdn2-campaign-rb8ulx5l/serving.py:102 for jit. This concrete value was not available in Python because it depends on the values of the arguments xs[0], xs[1], xs[2], xs[3], xs[4], xs[5], and xs[6].\nSee https://docs.jax.dev/en/latest/errors.html#jax.errors.TracerArrayConversionError\n--------------------\nFor simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n"
+    },
+    "PERF_decode_B1": {
+      "ok": true,
+      "limit_relative_l2": 0.002,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "PERF_decode_B8": {
+      "ok": true,
+      "limit_relative_l2": 0.002,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "PERF_decode_B32": {
+      "ok": true,
+      "limit_relative_l2": 0.002,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "A_candidate_decode_device_resident": {
+      "ok": true,
+      "pass": true
+    },
+    "PERF_candidate_decode_B1": {
+      "ok": true,
+      "limit_relative_l2": 0.001,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "PERF_candidate_decode_B8": {
+      "ok": true,
+      "limit_relative_l2": 0.001,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "PERF_candidate_decode_B32": {
+      "ok": true,
+      "limit_relative_l2": 0.001,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "PERF_prefill_L2048": {
+      "ok": true,
+      "limit_relative_l2": 0.002,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "PERF_prefill_L4096": {
+      "ok": true,
+      "limit_relative_l2": 0.002,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "FIX_fp32_tail": {
+      "ok": true,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.000245098078789719,
+          "max_abs": 7.117539644241333e-05
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0002741628475437263,
+          "max_abs": 7.023289799690247e-05
+        }
+      },
+      "pass": true
+    },
+    "FIX_bf16_inputs_and_state": {
+      "ok": true,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.00035178173893683605,
+          "max_abs": 0.0005245916545391083
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0032287821690945347,
+          "max_abs": 0.0023612380027770996
+        }
+      },
+      "pass": true
+    },
+    "FIX_tail_only_h0": {
+      "ok": true,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "FIX_packed_segment_offsets": {
+      "ok": true,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.000248210582053934,
+          "max_abs": 6.973743438720703e-05
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0002569761999356617,
+          "max_abs": 6.636232137680054e-05
+        }
+      },
+      "pass": true
+    },
+    "FIX_row_specific_cu_seqlens": {
+      "ok": true,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.00024009934411533824,
+          "max_abs": 6.57886266708374e-05
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0002631027653343435,
+          "max_abs": 6.659701466560364e-05
+        }
+      },
+      "pass": true
+    },
+    "FIX_reject_segment_inside_chunk": {
+      "ok": true,
+      "pass": true,
+      "message": "document boundary inside chunk 1 of batch row 0 (tokens start at 128): split the sequence at document boundaries before calling chunk_forward_inference (chunk-granularity resets only)"
+    },
+    "FIX_reject_cu_seqlens_inside_chunk": {
+      "ok": true,
+      "pass": true,
+      "message": "document boundary inside chunk 1 of batch row 0 (tokens start at 128): split the sequence at document boundaries before calling chunk_forward_inference (chunk-granularity resets only)"
+    },
+    "FIX_reject_negative_gate_outside_domain": {
+      "ok": true,
+      "pass": true,
+      "message": "g outside the layer domain: min(g) < -g_max=5.0 (the layer constructs g = -min(softplus(...), g_max); clamp or fix the projection before calling)"
+    },
+    "FIX_decode_fp32_reset_handoff": {
+      "ok": true,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.00022909776119637803,
+          "max_abs": 6.749480962753296e-05
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.00013685631195196925,
+          "max_abs": 4.6312808990478516e-05
+        }
+      },
+      "pass": true
+    },
+    "FIX_decode_bf16_drift": {
+      "ok": true,
+      "limit_relative_l2": 0.03,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.002328990218457032,
+          "max_abs": 0.0015924759209156036
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.007040095466277898,
+          "max_abs": 0.003874555230140686
+        }
+      },
+      "pass": true
+    },
+    "FIX_checkpoint_gate_formula": {
+      "ok": true,
+      "limit_relative_l2": 0.002,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "FIX_decode_cap_and_cleanup": {
+      "ok": true,
+      "pass": true,
+      "head_norms": [
+        [
+          0.04999999701976776,
+          0.04999999701976776
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "FIX_decode_jit": {
+      "ok": true
+    },
+    "FIX_prefill_jit_packed_against_serial": {
+      "ok": true,
+      "limit_relative_l2": 0.02,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.000248210582053934,
+          "max_abs": 6.973743438720703e-05
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0002569761999356617,
+          "max_abs": 6.636232137680054e-05
+        }
+      },
+      "pass": true
+    },
+    "FIX_PERF_prefill_L128": {
+      "ok": true,
+      "limit_relative_l2": 0.002,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "FIX_PERF_prefill_L2048": {
+      "ok": true,
+      "limit_relative_l2": 0.002,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "FIX_PERF_prefill_L4096": {
+      "ok": true,
+      "limit_relative_l2": 0.002,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    }
+  },
+  "timings": {
+    "decode/B1/pallas_wrapper": {
+      "median_ms": 153.30265899999063,
+      "p95_ms": 166.44740749998732,
+      "samples_ms": [
+        166.96697200001154,
+        155.76686399998607,
+        166.42006199998605,
+        152.8760940000211,
+        162.30098300002282,
+        158.07785300000887,
+        160.98790299997745,
+        153.26854400001366,
+        151.49049400002923,
+        151.65838500001882,
+        153.98635399998284,
+        153.3367739999676,
+        152.6727449999612,
+        158.21674299996857,
+        154.05752399999528,
+        153.15964399997029,
+        151.7481740000335,
+        151.67909499996313,
+        151.27785399999993,
+        152.55179399997587
+      ],
+      "lower_s": null,
+      "compile_s": null,
+      "compiler_memory": {}
+    },
+    "decode/B1/jax_serial_step": {
+      "median_ms": 0.25708499998700063,
+      "p95_ms": 0.32790499999180156,
+      "samples_ms": [
+        0.34054000002470275,
+        0.31388899998319175,
+        0.3272399999900699,
+        0.278319999949872,
+        0.3173599999968246,
+        0.30470000001514563,
+        0.2697399999647132,
+        0.2735399999664878,
+        0.24594000001343375,
+        0.25635999998030456,
+        0.2489100000389044,
+        0.25835000002416564,
+        0.2489199999899938,
+        0.2578099999936967,
+        0.23415999999087944,
+        0.23300999998809857,
+        0.24351999996952145,
+        0.23142000003417706,
+        0.22736000005352253,
+        0.23272999999335298
+      ],
+      "lower_s": 0.0005881600000066101,
+      "compile_s": 2.1720000006553164e-05,
+      "compiler_memory": {
+        "argument_size_in_bytes": 548864,
+        "output_size_in_bytes": 528896,
+        "alias_size_in_bytes": 0,
+        "temp_size_in_bytes": 0
+      }
+    },
+    "decode/B8/pallas_wrapper": {
+      "median_ms": 165.26211200002194,
+      "p95_ms": 175.9574705000432,
+      "samples_ms": [
+        172.68110100002332,
+        171.90738000005013,
+        163.6659519999739,
+        160.42196299997613,
+        166.71158199994807,
+        163.99384200002487,
+        159.84288300001026,
+        162.01357300002428,
+        162.51426200000196,
+        161.35221299998648,
+        163.4801219999531,
+        170.86211100001947,
+        175.93422000004466,
+        170.9742919999826,
+        162.85218199999463,
+        176.39923000001545,
+        172.05810100000463,
+        162.80710200004478,
+        166.53038200001902,
+        173.41780099997095
+      ],
+      "lower_s": null,
+      "compile_s": null,
+      "compiler_memory": {}
+    },
+    "decode/B8/jax_serial_step": {
+      "median_ms": 0.27390999997578547,
+      "p95_ms": 0.35687799999379877,
+      "samples_ms": [
+        0.35597999999481544,
+        0.3739399999744819,
+        0.33611999998583997,
+        0.31732999997302613,
+        0.2969800000300893,
+        0.29844999994566024,
+        0.317909999978383,
+        0.28324999999540523,
+        0.27133999998341096,
+        0.27647999996816,
+        0.26694000001725726,
+        0.2610789999835106,
+        0.285420000011527,
+        0.2712000000428816,
+        0.266569000018535,
+        0.26159999998753847,
+        0.26208000002725385,
+        0.26911000003337904,
+        0.26272000002336426,
+        0.2646300000037627
+      ],
+      "lower_s": 0.0007136589999845455,
+      "compile_s": 2.187100000128339e-05,
+      "compiler_memory": {
+        "argument_size_in_bytes": 4390912,
+        "output_size_in_bytes": 4227584,
+        "alias_size_in_bytes": 0,
+        "temp_size_in_bytes": 0
+      }
+    },
+    "decode/B32/pallas_wrapper": {
+      "median_ms": 169.53087150002943,
+      "p95_ms": 182.06711595000513,
+      "samples_ms": [
+        170.01867100003665,
+        169.70101200001864,
+        166.42714099998557,
+        169.28734200001827,
+        167.68794099999695,
+        168.9798620000147,
+        167.50331100001858,
+        172.80666099998143,
+        181.98587000000543,
+        167.83822099995405,
+        169.36073100004023,
+        174.6359210000037,
+        183.6107889999994,
+        175.78978000000234,
+        167.41583200001742,
+        175.41864999998324,
+        170.75222099998655,
+        167.1848720000071,
+        167.38959200000636,
+        175.60429000002387
+      ],
+      "lower_s": null,
+      "compile_s": null,
+      "compiler_memory": {}
+    },
+    "decode/B32/jax_serial_step": {
+      "median_ms": 0.3828700000099161,
+      "p95_ms": 0.473378499978594,
+      "samples_ms": [
+        0.42412999999896783,
+        0.5164799999874958,
+        0.4711099999781254,
+        0.422089999972286,
+        0.4052300000125797,
+        0.40930000000116706,
+        0.37148999996361454,
+        0.3787299999657989,
+        0.36687900001197704,
+        0.36994900000308917,
+        0.366859999985536,
+        0.4087499999627653,
+        0.3861800000208859,
+        0.37910000003194,
+        0.37989999998444546,
+        0.3856100000234619,
+        0.3708099999926162,
+        0.3658400000290385,
+        0.3801299999963703,
+        0.3880400000184636
+      ],
+      "lower_s": 0.0006626600000458893,
+      "compile_s": 1.5860000019074505e-05,
+      "compiler_memory": {
+        "argument_size_in_bytes": 17563648,
+        "output_size_in_bytes": 16908800,
+        "alias_size_in_bytes": 0,
+        "temp_size_in_bytes": 0
+      }
+    },
+    "decode/B1/candidate_device_eager": {
+      "median_ms": 151.15443450000043,
+      "p95_ms": 157.50388600002054,
+      "samples_ms": [
+        151.18081399998573,
+        149.29306499999484,
+        150.85520500002758,
+        151.12805500001514,
+        149.7890950000169,
+        158.37889299996277,
+        148.14435499999945,
+        150.0138050000146,
+        151.81226400000014,
+        152.4897239999632,
+        150.89359400002422,
+        150.56406399997968,
+        157.45783300002358,
+        153.15848500000584,
+        151.51307499996847,
+        155.95025300001453,
+        156.26062300003696,
+        150.65970500000958,
+        151.4278250000416,
+        150.1099249999811
+      ],
+      "lower_s": null,
+      "compile_s": null,
+      "compiler_memory": {}
+    },
+    "decode/B1/candidate_device_jit": {
+      "median_ms": 0.3128049999929772,
+      "p95_ms": 0.37125799995578757,
+      "samples_ms": [
+        0.34701999999242616,
+        0.29858999999987645,
+        0.5209400000012465,
+        0.36337999995339487,
+        0.33895999996502724,
+        0.3226910000080352,
+        0.321840000026441,
+        0.31519100002697087,
+        0.3183299999705014,
+        0.30752999998640007,
+        0.3126999999949476,
+        0.30150999998568295,
+        0.30537000003505455,
+        0.3121799999803443,
+        0.3253300000096715,
+        0.3098299999919618,
+        0.29569999998102503,
+        0.2930500000388747,
+        0.31290999999100677,
+        0.28493999997181163
+      ],
+      "lower_s": 0.000583089999963704,
+      "compile_s": 1.5060000009725627e-05,
+      "compiler_memory": {
+        "argument_size_in_bytes": 548864,
+        "output_size_in_bytes": 528896,
+        "alias_size_in_bytes": 0,
+        "temp_size_in_bytes": 64512
+      }
+    },
+    "decode/B8/candidate_device_eager": {
+      "median_ms": 161.6659274999961,
+      "p95_ms": 168.70792199996174,
+      "samples_ms": [
+        167.29719199997817,
+        165.77602199998864,
+        167.40920099999812,
+        156.61265400001412,
+        156.0470239999745,
+        152.86267400000497,
+        153.9927050000074,
+        154.108334,
+        155.42536399999562,
+        157.25484399996503,
+        161.69981199999484,
+        163.3090329999618,
+        172.86457099999097,
+        164.896060999979,
+        160.89229299996077,
+        161.63204299999734,
+        168.4891509999602,
+        166.1691420000011,
+        165.9034020000263,
+        156.38630400002285
+      ],
+      "lower_s": null,
+      "compile_s": null,
+      "compiler_memory": {}
+    },
+    "decode/B8/candidate_device_jit": {
+      "median_ms": 0.346790000008923,
+      "p95_ms": 0.35920895000458586,
+      "samples_ms": [
+        0.36828999998306244,
+        0.324599999999009,
+        0.35721000000421554,
+        0.34001000000216663,
+        0.3273799999874427,
+        0.3549099999986538,
+        0.3481299999634757,
+        0.3485499999555941,
+        0.32946999999694526,
+        0.3446300000291558,
+        0.35873100000571867,
+        0.3457689999777358,
+        0.33350999996173414,
+        0.3349300000081712,
+        0.34972999998217347,
+        0.3524100000049657,
+        0.34120999998776824,
+        0.34733000001097025,
+        0.3462500000068758,
+        0.3565000000094187
+      ],
+      "lower_s": 0.0007359800000017458,
+      "compile_s": 1.598000000058164e-05,
+      "compiler_memory": {
+        "argument_size_in_bytes": 4390912,
+        "output_size_in_bytes": 4227584,
+        "alias_size_in_bytes": 0,
+        "temp_size_in_bytes": 64512
+      }
+    },
+    "decode/B32/candidate_device_eager": {
+      "median_ms": 158.68598799997358,
+      "p95_ms": 166.20225800000412,
+      "samples_ms": [
+        159.89741300001015,
+        164.24248200002012,
+        158.6538229999519,
+        160.6427630000553,
+        158.71815299999525,
+        156.73466399999825,
+        156.1723030000053,
+        156.77806400003647,
+        160.37959300001603,
+        156.73609300000635,
+        155.236393999985,
+        155.0496140000064,
+        156.77064300001575,
+        155.59085399996775,
+        157.8555429999824,
+        161.39412299997957,
+        159.20753300002843,
+        166.1227120000035,
+        167.71363200001588,
+        161.81194299997514
+      ],
+      "lower_s": null,
+      "compile_s": null,
+      "compiler_memory": {}
+    },
+    "decode/B32/candidate_device_jit": {
+      "median_ms": 0.3126000000008844,
+      "p95_ms": 0.35832399996422737,
+      "samples_ms": [
+        0.36276999998108295,
+        0.3505899999822759,
+        0.35808999996334023,
+        0.35465000001977387,
+        0.3308800000354495,
+        0.31821999999692707,
+        0.3157400000191046,
+        0.30893000001697146,
+        0.32211000001325374,
+        0.3007899999829533,
+        0.3057700000113073,
+        0.30473999999003354,
+        0.30945999998266416,
+        0.30527000001256965,
+        0.31652000001258784,
+        0.3052999999795247,
+        0.2997710000158804,
+        0.30635900003517236,
+        0.31813999999030784,
+        0.2966400000445901
+      ],
+      "lower_s": 0.0006594600000084938,
+      "compile_s": 1.6069999958290282e-05,
+      "compiler_memory": {
+        "argument_size_in_bytes": 17563648,
+        "output_size_in_bytes": 16908800,
+        "alias_size_in_bytes": 0,
+        "temp_size_in_bytes": 64512
+      }
+    },
+    "prefill/L2048/pallas_wrapper": {
+      "median_ms": 3807.9045265000104,
+      "p95_ms": 3958.24299239998,
+      "samples_ms": [
+        3704.4906540000397,
+        3948.086203999992,
+        3788.9227480000045,
+        3773.2195390000243,
+        3770.5808380000008,
+        3878.458559999956,
+        3826.8863050000164,
+        3918.424906000041,
+        3966.5530919999696,
+        3780.877167999961
+      ],
+      "lower_s": null,
+      "compile_s": null,
+      "compiler_memory": {}
+    },
+    "prefill/L2048/training_forward": {
+      "median_ms": 0.8154154999999719,
+      "p95_ms": 0.8897239999839712,
+      "samples_ms": [
+        0.897409999993215,
+        0.8803299999726732,
+        0.8679299999698742,
+        0.8552110000437096,
+        0.8180309999943347,
+        0.7965489999719466,
+        0.7973799999945186,
+        0.8071199999903911,
+        0.812800000005609,
+        0.7921399999872847
+      ],
+      "lower_s": 0.000644630000010693,
+      "compile_s": 1.2330000004112662e-05,
+      "compiler_memory": {
+        "argument_size_in_bytes": 50855936,
+        "output_size_in_bytes": 8913408,
+        "alias_size_in_bytes": 0,
+        "temp_size_in_bytes": 42073088
+      }
+    },
+    "prefill/L4096/pallas_wrapper": {
+      "median_ms": 8745.889135000027,
+      "p95_ms": 8795.391010500009,
+      "samples_ms": [
+        8743.908285000032,
+        8747.869985000023,
+        8764.551252999921,
+        8650.94943300005,
+        8737.622466999937,
+        8785.044944000107,
+        8731.068045000029,
+        8678.674965000027,
+        8763.137347999986,
+        8803.85597399993
+      ],
+      "lower_s": null,
+      "compile_s": null,
+      "compiler_memory": {}
+    },
+    "prefill/L4096/training_forward": {
+      "median_ms": 1.3655799999696683,
+      "p95_ms": 1.4024700499874143,
+      "samples_ms": [
+        1.3626400000248395,
+        1.3765999999577616,
+        1.3688599999568396,
+        1.3497600000391685,
+        1.4106200000014724,
+        1.355528999965827,
+        1.3925089999702323,
+        1.3524900000447815,
+        1.368519999914497,
+        1.3379499999928157
+      ],
+      "lower_s": 0.0006611000000020795,
+      "compile_s": 1.196999994590442e-05,
+      "compiler_memory": {
+        "argument_size_in_bytes": 101187584,
+        "output_size_in_bytes": 17302016,
+        "alias_size_in_bytes": 0,
+        "temp_size_in_bytes": 84081664
+      }
+    },
+    "fixed_prefill/L128/jit": {
+      "median_ms": 0.31269749996454266,
+      "p95_ms": 0.33560394996925424,
+      "samples_ms": [
+        0.33361299995249283,
+        0.34588200003327074,
+        0.32945300006304024,
+        0.32419199999367265,
+        0.33467299999756506,
+        0.3122819999816784,
+        0.3087729999151634,
+        0.3070619999334667,
+        0.3104930000290551,
+        0.31656199996632495,
+        0.3193119999878036,
+        0.31311299994740693,
+        0.3103120000105264,
+        0.310183000010511,
+        0.31885299995337846,
+        0.3100320000157808,
+        0.33506299996588496,
+        0.30798199998116615,
+        0.31168299994988047,
+        0.30192200006240455
+      ],
+      "lower_s": 0.08314267299999756,
+      "compile_s": 0.21572738199995456,
+      "compiler_memory": {
+        "argument_size_in_bytes": 3670016,
+        "output_size_in_bytes": 1049088,
+        "alias_size_in_bytes": 0,
+        "temp_size_in_bytes": 2161664
+      }
+    },
+    "fixed_prefill/L2048/jit": {
+      "median_ms": 0.7436310000343838,
+      "p95_ms": 0.7630975499694159,
+      "samples_ms": [
+        0.7595060000085141,
+        0.7400250000273445,
+        0.7433360000277389,
+        0.7475260000546768,
+        0.7421560000011596,
+        0.7380749999583713,
+        0.7352659999924072,
+        0.7512749999705193,
+        0.7415759999958027,
+        0.7335260000900234,
+        0.756304999981694,
+        0.7628849999719023,
+        0.7482360000494737,
+        0.731975999997303,
+        0.7365349999872706,
+        0.761035999971682,
+        0.7439260000410286,
+        0.7354260000056456,
+        0.7446360000358254,
+        0.767135999922175
+      ],
+      "lower_s": 0.1741233560001092,
+      "compile_s": 2.0394854410000107,
+      "compiler_memory": {
+        "argument_size_in_bytes": 50855936,
+        "output_size_in_bytes": 8913408,
+        "alias_size_in_bytes": 0,
+        "temp_size_in_bytes": 33618944
+      }
+    },
+    "fixed_prefill/L4096/jit": {
+      "median_ms": 1.2363749999622087,
+      "p95_ms": 1.4358289999336196,
+      "samples_ms": [
+        1.2836500000048545,
+        1.4217099999314087,
+        1.2584499999093168,
+        1.2319899999511108,
+        1.2146699999675548,
+        1.2128399999937756,
+        1.2186800000790754,
+        1.1971799999628274,
+        1.2156400000549183,
+        1.2124700000413213,
+        1.2312800000700008,
+        1.2083799999800249,
+        1.2705399999504152,
+        1.2407599999733065,
+        1.2689900000850685,
+        1.3586600000508042,
+        1.704089999975622,
+        1.2689399999317175,
+        1.2421710000580788,
+        1.2144489999172947
+      ],
+      "lower_s": 0.2733320930000218,
+      "compile_s": 5.043098709999981,
+      "compiler_memory": {
+        "argument_size_in_bytes": 101187584,
+        "output_size_in_bytes": 17302016,
+        "alias_size_in_bytes": 0,
+        "temp_size_in_bytes": 67173376
+      }
+    }
+  },
+  "candidate_parity": {
+    "<class 'jax.numpy.float32'>": {
+      "limit_relative_l2": 0.001,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    },
+    "<class 'jax.numpy.bfloat16'>": {
+      "limit_relative_l2": 0.001,
+      "metrics": {
+        "o": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        },
+        "h": {
+          "finite": true,
+          "relative_l2": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "pass": true
+    }
+  }
+}

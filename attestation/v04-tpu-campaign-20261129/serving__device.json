@@ -1,0 +1,13 @@
+{
+  "pid": 7556,
+  "selected_mask": "0",
+  "device": "TPU_0(process=0,(0,0,0,0))",
+  "kind": "TPU v5 lite",
+  "coords": [
+    0,
+    0,
+    0
+  ],
+  "accel_fds": [],
+  "jax": "0.11.2"
+}

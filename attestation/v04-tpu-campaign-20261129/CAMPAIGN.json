@@ -1,0 +1,403 @@
+{
+  "status": "dispatch_finished",
+  "budget_s": 28800,
+  "reserve_s": 600,
+  "started_utc": "2026-11-29T22:41:46.963286+00:00",
+  "pins": {
+    "public": "c4b8d62135ad73ee57217f921b3e4a96a73dd727",
+    "N27": "4cad426c4d864b9b228be86faf3641a162db98c6"
+  },
+  "payload_sha256": {
+    "serving.py": "991b5bb70469f7d1ca2d9f36eabbbdbc389d265b964041d05a1869adec33a743",
+    "profile.py": "c895457ce071e9697c8897e9f8e002df4ca163c5e629e67a6fc598297fedc432",
+    "marin.py": "20a87fd469d06d89cfed8ad630b8a83842dbfdd274ecc5bf72c3144c8789a853",
+    "ablation.py": "b7c2d9140429f3ccbe21d87086e0b4a331a424e6d96814227fbb95f0c9abed53",
+    "kaggle_campaign_worker.py": "a17af12c079b483c38fda365702d5a6a58b8a145933e99830f1c801947db562c",
+    "n27_segment_sweep.py": "824dff97b6202363787f54132d850f43ce2b09b0dec5689a06a67d3b00fd616b",
+    "n27_backward_ablation.py": "639d4c29b1a6ef63cb3b313f899c9cac5b197e3e20ca8a96ee66f65725b37aa8"
+  },
+  "stages": {
+    "scratch": {
+      "root": "/kaggle/temp",
+      "work": "/kaggle/temp/atomic-gdn2-campaign-rb8ulx5l"
+    },
+    "isolation": {
+      "method": null,
+      "verified_eight": false,
+      "observed": {
+        "0": {
+          "pid": 150,
+          "selected_mask": "0",
+          "device": "TPU_0(process=0,(0,0,0,0))",
+          "kind": "TPU v5 lite",
+          "coords": [
+            0,
+            0,
+            0
+          ],
+          "accel_fds": [],
+          "jax": "0.11.2"
+        },
+        "1": {
+          "pid": 151,
+          "selected_mask": "1",
+          "device": "TPU_0(process=0,(0,0,0,0))",
+          "kind": "TPU v5 lite",
+          "coords": [
+            0,
+            0,
+            0
+          ],
+          "accel_fds": [],
+          "jax": "0.11.2"
+        },
+        "2": {
+          "pid": 152,
+          "selected_mask": "2",
+          "device": "TPU_0(process=0,(0,0,0,0))",
+          "kind": "TPU v5 lite",
+          "coords": [
+            0,
+            0,
+            0
+          ],
+          "accel_fds": [],
+          "jax": "0.11.2"
+        },
+        "3": {
+          "pid": 153,
+          "selected_mask": "3",
+          "device": "TPU_0(process=0,(0,0,0,0))",
+          "kind": "TPU v5 lite",
+          "coords": [
+            0,
+            0,
+            0
+          ],
+          "accel_fds": [],
+          "jax": "0.11.2"
+        },
+        "4": {
+          "pid": 154,
+          "selected_mask": "4",
+          "device": "TPU_0(process=0,(0,0,0,0))",
+          "kind": "TPU v5 lite",
+          "coords": [
+            0,
+            0,
+            0
+          ],
+          "accel_fds": [],
+          "jax": "0.11.2"
+        },
+        "5": {
+          "pid": 155,
+          "selected_mask": "5",
+          "device": "TPU_0(process=0,(0,0,0,0))",
+          "kind": "TPU v5 lite",
+          "coords": [
+            0,
+            0,
+            0
+          ],
+          "accel_fds": [],
+          "jax": "0.11.2"
+        },
+        "6": {
+          "pid": 156,
+          "selected_mask": "6",
+          "device": "TPU_0(process=0,(0,0,0,0))",
+          "kind": "TPU v5 lite",
+          "coords": [
+            0,
+            0,
+            0
+          ],
+          "accel_fds": [],
+          "jax": "0.11.2"
+        },
+        "7": {
+          "pid": 157,
+          "selected_mask": "7",
+          "device": "TPU_0(process=0,(0,0,0,0))",
+          "kind": "TPU v5 lite",
+          "coords": [
+            0,
+            0,
+            0
+          ],
+          "accel_fds": [],
+          "jax": "0.11.2"
+        }
+      }
+    },
+    "serial/serving": {
+      "status": "returned",
+      "chip": 0,
+      "exit": 0,
+      "gates": {
+        "A_prefill_fp32_with_tail": true,
+        "A_prefill_bf16_inputs_and_state": true,
+        "A_per_row_segments_cross_launch_and_tail": true,
+        "A_row_specific_cu_seqlens": true,
+        "A_segment_offsets_in_second_launch": false,
+        "A_tail_only_preserves_nonzero_h0": false,
+        "A_reject_segment_inside_chunk": true,
+        "A_reject_cu_seqlen_inside_chunk": false,
+        "A_reject_negative_gate_outside_domain": true,
+        "A_prefill_decode_fp32_and_row_reset": true,
+        "A_prefill_decode_bf16_drift": true,
+        "A_checkpoint_gate_formula_on_synthetic_projections": true,
+        "A_decode_nonfinite_cleanup_and_per_head_cap": true,
+        "A_decode_jittable": false,
+        "A_prefill_jittable": false,
+        "PERF_decode_B1": true,
+        "PERF_decode_B8": true,
+        "PERF_decode_B32": true,
+        "A_candidate_decode_device_resident": true,
+        "PERF_candidate_decode_B1": true,
+        "PERF_candidate_decode_B8": true,
+        "PERF_candidate_decode_B32": true,
+        "PERF_prefill_L2048": true,
+        "PERF_prefill_L4096": true,
+        "FIX_fp32_tail": true,
+        "FIX_bf16_inputs_and_state": true,
+        "FIX_tail_only_h0": true,
+        "FIX_packed_segment_offsets": true,
+        "FIX_row_specific_cu_seqlens": true,
+        "FIX_reject_segment_inside_chunk": true,
+        "FIX_reject_cu_seqlens_inside_chunk": true,
+        "FIX_reject_negative_gate_outside_domain": true,
+        "FIX_decode_fp32_reset_handoff": true,
+        "FIX_decode_bf16_drift": true,
+        "FIX_checkpoint_gate_formula": true,
+        "FIX_decode_cap_and_cleanup": true,
+        "FIX_decode_jit": true,
+        "FIX_prefill_jit_packed_against_serial": true,
+        "FIX_PERF_prefill_L128": true,
+        "FIX_PERF_prefill_L2048": true,
+        "FIX_PERF_prefill_L4096": true
+      },
+      "timed_rows": 19
+    },
+    "serial/profile": {
+      "status": "returned",
+      "chip": 0,
+      "exit": 0,
+      "gates": {
+        "A_serial_all_7_vjps": true,
+        "PERF_L2048": true,
+        "trace_L4096": true,
+        "PERF_L4096": true
+      },
+      "timed_rows": 16
+    },
+    "serial/marin-fp32": {
+      "status": "returned",
+      "chip": 0,
+      "exit": 0,
+      "gates": {
+        "A_serial_all_7_vjps": true,
+        "MARIN_pinned_source": true,
+        "MARIN_float32_smoke": true,
+        "MARIN_float32_strong_decay": false,
+        "MARIN_float32_L4096_seed30": true,
+        "MARIN_float32_L4096_seed31": true
+      },
+      "timed_rows": 8
+    },
+    "serial/marin-bf16": {
+      "status": "returned",
+      "chip": 0,
+      "exit": 0,
+      "gates": {
+        "A_serial_all_7_vjps": true,
+        "MARIN_pinned_source": true,
+        "MARIN_bfloat16_smoke": true,
+        "MARIN_bfloat16_strong_decay": false,
+        "MARIN_bfloat16_L4096_seed30": true,
+        "MARIN_bfloat16_L4096_seed31": true
+      },
+      "timed_rows": 8
+    },
+    "serial/segment": {
+      "status": "returned",
+      "chip": 0,
+      "exit": 0,
+      "terminal_measurement": {
+        "stage": "end",
+        "complete": true,
+        "timed_caps": [
+          4,
+          8,
+          16,
+          24,
+          32
+        ],
+        "excluded_caps": []
+      }
+    },
+    "serial/backward": {
+      "status": "returned",
+      "chip": 0,
+      "exit": 0,
+      "terminal_measurement": {
+        "stage": "end",
+        "complete": true,
+        "completed": [
+          [
+            [
+              4,
+              6,
+              2048,
+              128
+            ],
+            0,
+            "full"
+          ],
+          [
+            [
+              4,
+              6,
+              2048,
+              128
+            ],
+            0,
+            "backward"
+          ],
+          [
+            [
+              4,
+              6,
+              2048,
+              128
+            ],
+            1,
+            "full"
+          ],
+          [
+            [
+              4,
+              6,
+              2048,
+              128
+            ],
+            1,
+            "backward"
+          ],
+          [
+            [
+              4,
+              6,
+              2048,
+              128
+            ],
+            2,
+            "full"
+          ],
+          [
+            [
+              4,
+              6,
+              2048,
+              128
+            ],
+            2,
+            "backward"
+          ],
+          [
+            [
+              4,
+              6,
+              4096,
+              128
+            ],
+            0,
+            "full"
+          ],
+          [
+            [
+              4,
+              6,
+              4096,
+              128
+            ],
+            0,
+            "backward"
+          ],
+          [
+            [
+              4,
+              6,
+              4096,
+              128
+            ],
+            1,
+            "full"
+          ],
+          [
+            [
+              4,
+              6,
+              4096,
+              128
+            ],
+            1,
+            "backward"
+          ],
+          [
+            [
+              4,
+              6,
+              4096,
+              128
+            ],
+            2,
+            "full"
+          ],
+          [
+            [
+              4,
+              6,
+              4096,
+              128
+            ],
+            2,
+            "backward"
+          ]
+        ],
+        "expected_pairs": 12,
+        "complete_matrix": true
+      }
+    },
+    "serial/microsolve": {
+      "status": "returned",
+      "chip": 0,
+      "exit": 0,
+      "gates": {
+        "A_serial_all_7_vjps": true,
+        "L256/seed30/decayNone": true,
+        "L256/seed30/decay5.0": false,
+        "L256/seed31/decayNone": true,
+        "L256/seed31/decay5.0": false,
+        "candidate_source_and_sweep": false
+      },
+      "timed_rows": 0
+    },
+    "serial/masked-diagonal": {
+      "status": "returned",
+      "chip": 0,
+      "exit": 0,
+      "gates": {
+        "A_serial_all_7_vjps": true,
+        "L256/seed30/decayNone": true,
+        "L256/seed30/decay5.0": false,
+        "L256/seed31/decayNone": true,
+        "L256/seed31/decay5.0": false,
+        "candidate_source_and_sweep": false
+      },
+      "timed_rows": 0
+    }
+  },
+  "elapsed_s": 1352.525691609
+}

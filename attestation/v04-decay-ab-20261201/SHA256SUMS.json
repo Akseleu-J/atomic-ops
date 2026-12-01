@@ -1,0 +1,7 @@
+{
+ "ACCURACY.json": "c3ce253f14147adc776bd63cc5c7c311b4e023374db33f0695ab57a1ad89e56e",
+ "PERF.json": "61101894eb7ba8c38f4c80e2b2530dcd07273042438ec0c285025f3ad64b90bd",
+ "STATUS.json": "09081dd28ccae55b35a37c0418877f065d67d8a60e32811d44bcba6a11d7e32f",
+ "worker.py": "eb110248a669d698cd35f53ea02753b9063e29efc7ab714bb78b09daa1a9c929",
+ "ref.npz (not stored, 25 MB FP64 reference)": "7332cba7ae06ba3da73ad2f52ae2a0ad37a2579e653e5b057576426caa276a5f"
+}

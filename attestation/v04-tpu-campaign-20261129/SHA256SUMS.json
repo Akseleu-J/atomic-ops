@@ -1,0 +1,13 @@
+{
+ "CAMPAIGN.json": "e2ccdb59a12fd0d405664596374cca8cb17e8dbbacb273c6f7a5514bfbf1f116",
+ "serving__REPORT.json": "d6c57256a9862e5e97c61609e5c88e268e7f868d2e57fb2f21b6dca23e7929a7",
+ "serving__source.json": "63d9f29515a4b9534ed11dda232a246497a9929247906c32aa606d19ee12f684",
+ "serving__device.json": "6d6cf33609c7ec45764ccc8bbededddb8ef2daa6f7f5ea09c9d84bde25e97f38",
+ "profile__REPORT.json": "bed49e6dfa5befd12b73c2d004736f33b605b4bf2f2b4253dd2ac2f25998c09f",
+ "marin-fp32__REPORT.json": "c4aa0acba29321f57dddd1634633ec5d8b738fc7f075c6d3f381deda8c87a46e",
+ "marin-bf16__REPORT.json": "0453f15d5d6ebe03f0e8e72084f73baabb28b0b15cddbaf0d55f904dbac978c3",
+ "microsolve__REPORT.json": "328906550f7573ce7b6c8c90fb3770c874d5fdb854a4fa7266f4af195b564944",
+ "masked-diagonal__REPORT.json": "4bdfb40da0b86e8ce0f73ad8b9ef694ba209762e977ec1ac228b6f4ff4cf690a",
+ "segment__measurements__RESULTS.json": "e0abd02b7dbd4c6df127a92a96ef9f84daf3893c3bb35efcc27b5b841cfca185",
+ "backward__measurements__RESULTS.json": "e8967198f7f94fd4ff6d9f764024b4bde2229f891b4b90c7b0ea22028547ea37"
+}
