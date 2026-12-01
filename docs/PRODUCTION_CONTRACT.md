@@ -50,7 +50,13 @@ checkpoint A_log/dt_bias; non-finite rows reset; per-head stability cap).
 - [ ] Real weights vs external reference (Stage 2)
 - [ ] All serving modes compiled and validated on TPU at the target shape (Stage 5)
       (2026-11-24 Colab v5e: 5 serving gates red — fixed in 0.4.0-alpha.2 with
-      CPU regression tests; TPU re-run pending)
+      CPU regression tests; 2026-11-29 Kaggle v5e: all FIX_* gates green,
+      attestation/v04-tpu-campaign-20261129. Target shape H=16 not yet run.)
+- [ ] Training gradients accurate on the whole g domain (OPEN BLOCKER:
+      diag="btl" bs2=32 dg rel-L2 0.65-0.70 at g=-g_max; bs2=16 or lean pass,
+      attestation/v04-decay-ab-20261201)
+- [ ] Real-weight gate range: the published checkpoint has no g_max clamp, so
+      prefill raises if any |g| > 5 (|g| distribution not measured yet)
 - [ ] Attestation stores numbers + kernel sha256 (Stage 5)
 - [ ] Inference tests mandatory in CI (DONE, ci.yml updated)
 - [ ] SLO on the full 18-layer model (Stage 6)

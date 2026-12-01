@@ -1,0 +1,30 @@
+{
+  "commit": "fb4018159ba9a6ea29f089ccf9bd4fc36ec9ad21",
+  "worker_sha256": "eb110248a669d698cd35f53ea02753b9063e29efc7ab714bb78b09daa1a9c929",
+  "stages": {
+    "install": {
+      "exit": 0,
+      "seconds": 42.6
+    },
+    "clone": {
+      "exit": 0,
+      "seconds": 2.1
+    },
+    "checkout": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "ref": {
+      "exit": 0,
+      "seconds": 3.4
+    },
+    "accuracy": {
+      "exit": 0,
+      "seconds": 21.2
+    },
+    "perf": {
+      "exit": 0,
+      "seconds": 796.6
+    }
+  }
+}
