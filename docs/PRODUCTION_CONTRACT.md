@@ -52,7 +52,8 @@ checkpoint A_log/dt_bias; non-finite rows reset; per-head stability cap).
       (2026-11-24 Colab v5e: 5 serving gates red — fixed in 0.4.0-alpha.2 with
       CPU regression tests; 2026-11-29 Kaggle v5e: all FIX_* gates green,
       attestation/v04-tpu-campaign-20261129. Target shape H=16 not yet run.)
-- [ ] Training gradients accurate on the whole g domain (OPEN BLOCKER:
+- [ ] Training gradients accurate on the whole g domain (default
+      changed to bs2=16 in 0.4.0-alpha.3; TPU run of that commit pending. Was:
       diag="btl" bs2=32 dg rel-L2 0.65-0.70 at g=-g_max; bs2=16 or lean pass,
       attestation/v04-decay-ab-20261201)
 - [ ] Real-weight gate range: the published checkpoint has no g_max clamp, so

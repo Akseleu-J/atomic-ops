@@ -2,6 +2,7 @@
 from __future__ import annotations
 import dataclasses as dc
 import math
+import warnings
 import jax
 
 MB = 1024 * 1024
@@ -9,7 +10,7 @@ DOT_MODES = ("highest", "bf16x3", "default")
 DIAGS = ("btl", "lean")
 BTL_HARD_LIMIT = 88.0     # exp overflow of one BTL leg (f32)
 BTL_WARN = 60.0
-BTL_STOP = 80.0
+BTL_STOP = 70.0           # TPU: dg accurate at span 69.75 (g=-4.5, bs2=32), wrong at 77.5 (g=-5)
 
 
 def _default_interpret() -> bool:
@@ -32,7 +33,7 @@ class BLRConfig:
     bc: int = 64            # bt == 2*bc (kept for reference ladder API)
     mb: int = 8             # ladder leaf size
     score_bs: int = 128     # outer BLR block
-    bs2: int = 32           # inner BLR block (BTL diagonal size!). half_span = bs2/2*|g|
+    bs2: int = 16           # inner BLR block (BTL diagonal size!). half_span = (bs2-1)/2*|g|
     diag: str = "btl"       # 'btl' (MXU) | 'lean' (exact non-centered, slower)
     diff_clip: float = 20.0
     # numerics
@@ -47,7 +48,7 @@ class BLRConfig:
     interpret: bool = dc.field(default_factory=_default_interpret)
     vmem_mb: float = 150.0
     # domain
-    g_max: float = 160.0 / 32        # clamp on |g| per token; must satisfy g_max*bs2/2 < 88
+    g_max: float = 5.0               # clamp on |g| per token (see btl_half_span_max)
 
     def __post_init__(self):
         if self.bt != 2 * self.bc:
@@ -63,6 +64,11 @@ class BLRConfig:
                 raise ValueError(f"dot mode {m} not in {DOT_MODES}")
         if self.diag not in DIAGS:
             raise ValueError(f"diag must be in {DIAGS}")
+        if self.diag == "btl" and self.btl_half_span_max > BTL_STOP:
+            warnings.warn(
+                f"BTL half-span {self.btl_half_span_max:.1f} at g=-g_max exceeds {BTL_STOP}: "
+                "gradients are inaccurate at the domain edge (attestation/v04-decay-ab-20261201). "
+                "Use a smaller bs2, a smaller g_max or diag='lean'.", UserWarning, stacklevel=3)
 
     @property
     def n_sub(self): return self.bt // self.score_bs
@@ -70,13 +76,20 @@ class BLRConfig:
     def n_inner(self): return self.score_bs // self.bs2
     @property
     def btl_half_span_limit(self): return self.g_max * self.bs2 / 2.0
+    @property
+    def btl_half_span_max(self):
+        """Largest realised BTL half-span for constant g=-g_max."""
+        return self.g_max * (self.bs2 - 1) / 2.0
     def with_(self, **kw): return dc.replace(self, **kw)
 
 
 def make_cfg(**kw) -> BLRConfig:
-    """PROD preset: bt=128, sbs=128, bs2=32, mb=8, btl, bf16x3 (B3), g_max tied to bs2."""
-    bs2 = kw.get("bs2", 32)
-    kw.setdefault("g_max", 160.0 / bs2)
+    """PROD preset: bt=128, sbs=128, bs2=16, mb=8, btl, bf16x3 (B3), g_max=5.
+
+    g_max is the layer domain, so a smaller bs2 does not widen it; for bs2 > 32
+    it shrinks as before (160/bs2).
+    """
+    kw.setdefault("g_max", min(5.0, 160.0 / kw.get("bs2", 16)))
     return BLRConfig(**kw)
 
 

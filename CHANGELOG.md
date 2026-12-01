@@ -22,6 +22,21 @@ the earlier figures were single-run measurements. Historical records remain unch
 See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
 
 
+## [0.4.0-alpha.3] - 2026-12-01 (training gradient accuracy; preview)
+
+### Changed
+- Default `bs2` 32 -> 16 with `g_max=5` (owner decision). With `bs2=32` the `dg`
+  gradient was wrong at `g=-5` (rel L2 0.70 on TPU). Measured cost: +10-21%
+  forward+VJP (`attestation/v04-decay-ab-20261201`).
+- `make_cfg` no longer raises `g_max` for small `bs2` (bs2=16 gave 10, bs2=8
+  gave 20). Callers relying on the wider domain must pass `g_max` explicitly.
+- `BTL_STOP` 80 -> 70, and a `UserWarning` for BTL configs whose half-span at
+  `g=-g_max` exceeds it (explicit `bs2=32, g_max=5` still works but warns).
+
+### Tests
+- `tests_gdn2/test_t10_domain_edge.py`: seven VJPs of the default preset at
+  `g=-g_max`, with a control that the old preset fails the same gate.
+
 ## [0.4.0-alpha.2] - 2026-11-26 (TPU serving-gate fixes; preview)
 
 Fixes for the five serving gates that failed on Colab TPU v5e
@@ -35,7 +50,7 @@ red before the fix and green after. Confirmed on Kaggle TPU v5e 2026-11-29: all
 - With the default `diag="btl"`, `bs2=32`, the `dg` gradient has relative L2
   0.65-0.70 at `g=-5` (the `g_max` domain edge) on TPU; it passes at `g=-4.5`.
   `bs2=16` with `g_max=5` passes (+10-21% forward+VJP), `diag="lean"` passes
-  (+64-83%). Not fixed yet: the default is an owner decision
+  (+64-83%). Fixed in 0.4.0-alpha.3
   (`attestation/v04-decay-ab-20261201`).
 
 ### Fixed
