@@ -7,7 +7,7 @@ from atomic_gdn2.bwd import b4
 
 def test_import_and_prod_preset():
     c = make_cfg()
-    assert (c.bt, c.score_bs, c.bs2, c.mb, c.diag) == (128, 128, 32, 8, "btl")
+    assert (c.bt, c.score_bs, c.bs2, c.mb, c.diag) == (128, 128, 16, 8, "btl")
     assert c.btl_half_span_limit < 88.0
 
 
