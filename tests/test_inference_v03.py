@@ -829,6 +829,26 @@ def test_tpu_gate_decode_jittable():
         np.testing.assert_allclose(np.asarray(y), np.asarray(x), rtol=1e-6, atol=1e-6)
 
 
+@pytest.mark.parametrize("fuse", [False, True])
+def test_decode_xla_matches_pallas(fuse):
+    """impl="xla" (default) and impl="pallas" compute the same step, including
+    reset, bfloat16 state, the stability cap and the checkpoint gate prologue."""
+    B, H, D = 2, 2, 16
+    q, k, v, w, b, g, h0 = _blhd_inputs(55, B, 1, H, D)
+    xs = tuple(t[:, 0] for t in (q, k, v, w, b, g))
+    kw = dict(reset=jnp.array([0, 1]), state_dtype=jnp.bfloat16, stability_tau=0.05, cfg=_cfg_small())
+    if fuse:
+        xs = (xs[0] * 3, xs[1] * 3, xs[2], xs[3] * 4 - 2, xs[4] * 4 - 2, -xs[5] * 20)  # raw projections
+        kw.update(fuse_prologue=True, a_log=jnp.array([-0.3, 0.2]), dt_bias=jnp.linspace(-3., -2., D))
+    ox, sx = decode_step(*xs, h0, 1.0, impl="xla", **kw)
+    op, sp = decode_step(*xs, h0, 1.0, impl="pallas", **kw)
+    assert ox.dtype == op.dtype and sx.dtype == sp.dtype == jnp.bfloat16
+    np.testing.assert_allclose(np.asarray(ox, np.float32), np.asarray(op, np.float32), rtol=1e-6, atol=1e-6)
+    np.testing.assert_allclose(np.asarray(sx, np.float32), np.asarray(sp, np.float32), rtol=1e-2, atol=1e-6)
+    with pytest.raises(ValueError, match="impl"):
+        decode_step(*xs, h0, 1.0, impl="cuda", **kw)
+
+
 def test_tpu_gate_prefill_jittable_packed():
     """TPU gates A_prefill_jittable + FIX_prefill_jit_packed_against_serial:
     prefill under jax.jit with traced segment ids, two launches and a tail."""

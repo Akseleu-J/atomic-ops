@@ -136,45 +136,49 @@ def check_document_boundaries(segment_ids, bt: int):
             "chunk_forward_inference (chunk-granularity resets only)")
 
 
-def _decode_body(state_ref, q_ref, k_ref, v_ref, w_ref, b_ref, g_ref,
-                 a_log_ref, dt_bias_ref, o_ref, new_ref, *,
-                 scale: float, stability_tau, fuse_prologue: bool = False):
-    S = state_ref[0].astype(jnp.float32)
-    q = q_ref[0].astype(jnp.float32)
-    k = k_ref[0].astype(jnp.float32)
-    v = v_ref[0].astype(jnp.float32)
-    w = w_ref[0].astype(jnp.float32)
-    b = b_ref[0].astype(jnp.float32)
-    g = g_ref[0].astype(jnp.float32)
+def _decode_math(S, q, k, v, w, b, g, a_log, dt, *, scale: float, stability_tau,
+                 fuse_prologue: bool):
+    """One recurrence step on float32 arrays shaped (..., H, D) / (..., H, D, D).
+
+    Shared by the XLA path and the Pallas kernel body, so both compute the
+    same formula. Only negative axes are used, so it works with or without a
+    leading batch axis.
+    """
     if fuse_prologue:
-        # activations fused into the kernel (prologue-fusion method adapted
-        # from the deltanet-tpu inference stack) using the CHECKPOINT gate
-        # construction: g = -exp(A_log) * softplus(f_proj(x) + dt_bias),
-        # b/w are sigmoid logits, q/k are l2-normalized in-kernel.
+        # prologue fusion (method adapted from the deltanet-tpu inference stack)
+        # with the CHECKPOINT gate construction:
+        # g = -exp(A_log) * softplus(f_proj(x) + dt_bias); b/w are sigmoid
+        # logits; q/k are l2-normalized here.
         q = q * jax.lax.rsqrt(jnp.sum(q * q, -1, keepdims=True) + 1e-6)
         k = k * jax.lax.rsqrt(jnp.sum(k * k, -1, keepdims=True) + 1e-6)
         b = jax.nn.sigmoid(b)
         w = jax.nn.sigmoid(w)
-        a_log = a_log_ref[0].astype(jnp.float32)      # (H,)
-        dt = dt_bias_ref[0].astype(jnp.float32)       # (K,)
-        g = -jnp.exp(a_log)[..., None] * jax.nn.softplus(g + dt[None, :])
+        g = -jnp.exp(a_log)[..., None] * jax.nn.softplus(g + dt)   # a_log (H,), dt (D,)
     h = S * jnp.exp(jnp.minimum(g, 0.0))[..., None]
-    erase = jnp.sum((b * k)[..., None] * h, axis=1)
+    erase = jnp.sum((b * k)[..., None] * h, axis=-2)
     v_new = w * v - erase
     h = h + k[..., None] * v_new[..., None, :]
-    o = jnp.sum(h * (q * scale)[..., None], axis=1)
+    o = jnp.sum(h * (q * scale)[..., None], axis=-2)
     if stability_tau is not None:
         # per-head Frobenius norm (B1): heads are independent, one head must
         # not suppress the others; matches the prefill cap semantics.
-        nrm = jnp.sqrt(jnp.sum(h * h, axis=(-2, -1)))      # (H,)
+        nrm = jnp.sqrt(jnp.sum(h * h, axis=(-2, -1)))
         h = h * jnp.minimum(1.0, stability_tau / jnp.maximum(nrm, 1e-12))[..., None, None]
-    # A5 policy (owner decision): a non-finite entry never persists — the
-    # in-kernel cleanup replaces NaN/Inf state and output entries with zeros
-    # (the affected row effectively restarts from a clean state). Done
-    # IN-KERNEL: post-pallas jnp.where on interpret-mode outputs trips ref
-    # indexing semantics.
+    # A5 policy (owner decision): a non-finite entry never persists — NaN/Inf
+    # state and output entries are replaced with zeros (the affected row
+    # restarts from a clean state).
     h = jnp.nan_to_num(h, nan=0.0, posinf=0.0, neginf=0.0)
     o = jnp.nan_to_num(o, nan=0.0, posinf=0.0, neginf=0.0)
+    return o, h
+
+
+def _decode_body(state_ref, q_ref, k_ref, v_ref, w_ref, b_ref, g_ref,
+                 a_log_ref, dt_bias_ref, o_ref, new_ref, *,
+                 scale: float, stability_tau, fuse_prologue: bool = False):
+    f32 = lambda r: r[0].astype(jnp.float32)
+    o, h = _decode_math(*(f32(r) for r in (state_ref, q_ref, k_ref, v_ref, w_ref, b_ref, g_ref,
+                                         a_log_ref, dt_bias_ref)),
+                        scale=scale, stability_tau=stability_tau, fuse_prologue=fuse_prologue)
     o_ref[0] = o.astype(o_ref.dtype)
     new_ref[0] = h.astype(new_ref.dtype)
 
@@ -183,8 +187,14 @@ def decode_step(q=None, k=None, v=None, w=None, b=None, g=None, state=None,
                 scale: float = 1.0, reset=None, state_dtype=jnp.float32,
                 stability_tau=None, fuse_prologue: bool = False, a_log=None,
                 dt_bias=None, inputs: "LayerInputs | None" = None,
-                cfg: BLRConfig | None = None):
+                cfg: BLRConfig | None = None, impl: str = "xla"):
     """Single-token recurrence for serving.
+
+    impl: "xla" (default) runs the step as plain JAX ops that XLA fuses;
+    "pallas" runs the same formula as a Pallas kernel. On TPU v5e inside a
+    jitted lax.scan the Pallas step was 2.0-3.1x slower per token with
+    bit-identical results (attestation/v04-edge-check-20261202), so it is kept
+    only for comparison.
 
     q, k, v, w, b, g: (B, H, D); g is THIS token's log-decay (g <= 0 by the
     layer's domain construction; positive values are clamped to 0 with the
@@ -232,6 +242,17 @@ def decode_step(q=None, k=None, v=None, w=None, b=None, g=None, state=None,
                 "g = -exp(A_log) * softplus(g_raw + dt_bias) in-kernel")
         a_log = jnp.asarray(a_log).reshape(H)
         dt_bias = jnp.asarray(dt_bias).reshape(D)
+    if impl not in ("xla", "pallas"):
+        raise ValueError(f"impl must be 'xla' or 'pallas', got {impl!r}")
+    if impl == "xla":
+        f32 = lambda t: jnp.asarray(t).astype(jnp.float32)
+        zeros_h, zeros_d = jnp.zeros((H,), jnp.float32), jnp.zeros((D,), jnp.float32)
+        o, new = _decode_math(f32(st), f32(q), f32(k), f32(v), f32(w), f32(b), f32(g),
+                              f32(a_log) if fuse_prologue else zeros_h,
+                              f32(dt_bias) if fuse_prologue else zeros_d,
+                              scale=float(scale), stability_tau=stability_tau,
+                              fuse_prologue=fuse_prologue)
+        return o.astype(q.dtype), new.astype(state_dtype)
     # grid (B,); blocks span the FULL (H, .) extent of their last two axes, so
     # they are legal on TPU Mosaic for any H, D (block dims == array dims).
     grid = (bsz,)
