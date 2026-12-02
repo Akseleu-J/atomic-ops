@@ -5,3 +5,4 @@ benchmarks/results/** -text
 benchmarks/notebooks/** -text
 attestation/v04-tpu-campaign-20261129/** -text
 attestation/v04-decay-ab-20261201/** -text
+attestation/v04-edge-check-20261202/** -text

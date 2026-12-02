@@ -1,0 +1,35 @@
+{
+  "base": "43cb4b6fcfe41247a1427b852c0ca1ac8a99e09d",
+  "config_commit": "e2b895c29c799cfa73d7daf7325c1975b7d9a8f5",
+  "sha256": {
+    "config.py": "424a9484672db78093c55ff94b4a35f4ab6b8a31bd15dbfd54c3f85dad8fa385",
+    "worker.py": "5f5bf52a4d52d05e44e393dbb3ee3af9fbfb4d11beb4f4fe825c3232ad19c292",
+    "ref.npz": "a72969ee9b9cfc0d628ccf69119fea4e5ba62d218c27dc06cf08d50a98cacee2"
+  },
+  "stages": {
+    "install": {
+      "exit": 0,
+      "seconds": 46.3
+    },
+    "clone": {
+      "exit": 0,
+      "seconds": 1.5
+    },
+    "checkout": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "ref": {
+      "exit": 0,
+      "seconds": 35.6
+    },
+    "accuracy": {
+      "exit": 0,
+      "seconds": 31.0
+    },
+    "decode": {
+      "exit": 0,
+      "seconds": 21.4
+    }
+  }
+}

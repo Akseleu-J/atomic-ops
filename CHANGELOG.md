@@ -33,6 +33,9 @@ See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
 - `BTL_STOP` 80 -> 70, and a `UserWarning` for BTL configs whose half-span at
   `g=-g_max` exceeds it (explicit `bs2=32, g_max=5` still works but warns).
 
+Confirmed on TPU v5e 2026-12-02 (`attestation/v04-edge-check-20261202`): the
+new preset passes all seven VJPs at H=1/16 up to g=-5; bs2=32 fails from g=-4.7.
+
 ### Tests
 - `tests_gdn2/test_t10_domain_edge.py`: seven VJPs of the default preset at
   `g=-g_max`, with a control that the old preset fails the same gate.
