@@ -22,6 +22,18 @@ the earlier figures were single-run measurements. Historical records remain unch
 See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
 
 
+## [0.4.0-alpha.4] - 2026-12-02 (decode on XLA; preview)
+
+### Changed
+- `decode_step` runs as plain JAX ops by default (`impl="xla"`). On TPU v5e
+  inside a jitted `lax.scan` the Pallas step was 2.0-3.1x slower per token with
+  identical results (`attestation/v04-edge-check-20261202`). The kernel stays
+  available as `impl="pallas"`; both paths share one formula.
+
+### Tests
+- `test_decode_xla_matches_pallas`: both paths agree, including reset,
+  bfloat16 state, the stability cap and the checkpoint gate prologue.
+
 ## [0.4.0-alpha.3] - 2026-12-01 (training gradient accuracy; preview)
 
 ### Changed
