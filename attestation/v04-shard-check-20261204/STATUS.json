@@ -1,0 +1,22 @@
+{
+  "commit": "6d83faf11abe47f2699ea2c431d59506051755f9",
+  "worker_sha256": "1a099650a5f0d5d4b3275c059b0f65e844f63e1aad19b2550d7984f890827453",
+  "stages": {
+    "install": {
+      "exit": 0,
+      "seconds": 71.4
+    },
+    "clone": {
+      "exit": 0,
+      "seconds": 1.8
+    },
+    "checkout": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "shard": {
+      "exit": 0,
+      "seconds": 342.3
+    }
+  }
+}
