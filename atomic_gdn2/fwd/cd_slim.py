@@ -2,7 +2,7 @@
 import jax, jax.numpy as jnp
 from jax.experimental import pallas as pl
 from ..precision import make_dot, exp_nonpos, sanitize
-from ..layout import cparams
+from ..layout import cparams, out_struct
 
 
 def _kernel(q_ref, k_ref, v_ref, w_ref, b_ref, gc_ref, a_ref, aqk_ref, h0_ref,
@@ -42,10 +42,8 @@ def recompute_and_scan_slim(Aqk, q, k, v, w, b, gc, A, scale, h0, cfg):
     o, hf, hpre, vnew, gcl = pl.pallas_call(
         lambda *r: _kernel(*r, nc=nc, scale=scale, cfg=cfg), grid=(bsz, H),
         in_specs=[io] * 6 + [sc, sc, hs], out_specs=[io, hs, hp, io, gl],
-        out_shape=[jax.ShapeDtypeStruct((bsz, H, nc, T, D), jnp.float32),
-                   jax.ShapeDtypeStruct((bsz, H, D, D), jnp.float32),
-                   jax.ShapeDtypeStruct((bsz, H, nc, D, D), jnp.float32),
-                   jax.ShapeDtypeStruct((bsz, H, nc, T, D), jnp.float32),
-                   jax.ShapeDtypeStruct((bsz, H, nc, D), jnp.float32)],
+        out_shape=[out_struct(s, jnp.float32, Aqk, q, k, v, w, b, gc, A, h0)
+                   for s in ((bsz, H, nc, T, D), (bsz, H, D, D), (bsz, H, nc, D, D),
+                             (bsz, H, nc, T, D), (bsz, H, nc, D))],
         compiler_params=cparams(cfg.vmem_mb), interpret=cfg.interpret)(q, k, v, w, b, gc, A, Aqk, h0)
     return dict(o=o, h_final=hf, h_pre_all=hpre, v_new_all=vnew, gc_last=gcl)

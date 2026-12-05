@@ -2,7 +2,7 @@
 import jax, jax.numpy as jnp
 from jax.experimental import pallas as pl
 from ..precision import make_einsum, sanitize
-from ..layout import cparams
+from ..layout import cparams, out_struct
 from ..config import effective_group
 
 
@@ -55,5 +55,5 @@ def wy_solve_leafbatched(Akk, cfg, group=None):
     return pl.pallas_call(
         lambda *r: _kernel(*r, cfg=cfg), grid=(bsz, H, nc // g),
         in_specs=[spec], out_specs=spec,
-        out_shape=jax.ShapeDtypeStruct(Akk.shape, jnp.float32),
+        out_shape=out_struct(Akk.shape, jnp.float32, Akk),
         compiler_params=cparams(cfg.vmem_mb), interpret=cfg.interpret)(Akk)

@@ -2,7 +2,7 @@
 import jax, jax.numpy as jnp
 from jax.experimental import pallas as pl
 from ..precision import make_dot, exp_nonpos, sanitize
-from ..layout import causal_masks, cparams
+from ..layout import causal_masks, cparams, out_struct
 from .b4 import b4_2l_values
 
 
@@ -67,12 +67,13 @@ def backward_mega(q, k, v, w, b, gc, A, Aqk, h_pre, v_new, gc_last, do, dh_final
     hs = pl.BlockSpec((1, 1, D, D), lambda i, h: (i, h, 0, 0))
     hp = pl.BlockSpec((1, 1, nc, D, D), lambda i, h: (i, h, 0, 0, 0))
     gl = pl.BlockSpec((1, 1, nc, D), lambda i, h: (i, h, 0, 0))
+    vary = (q, k, v, w, b, gc, A, Aqk, h_pre, v_new, gc_last, do, dh_final)
     out = pl.pallas_call(
         lambda *r: _kernel(*r, nc=nc, scale=scale, cfg=cfg), grid=(bsz, H),
         in_specs=[io] * 6 + [sc, sc, hp, io, gl, io, hs],
         out_specs=[io] * 6 + [hs],
-        out_shape=[jax.ShapeDtypeStruct((bsz, H, nc, T, D), jnp.float32)] * 6
-                  + [jax.ShapeDtypeStruct((bsz, H, D, D), jnp.float32)],
+        out_shape=[out_struct((bsz, H, nc, T, D), jnp.float32, *vary)] * 6
+                  + [out_struct((bsz, H, D, D), jnp.float32, *vary)],
         compiler_params=cparams(cfg.vmem_mb), interpret=cfg.interpret,
     )(q, k, b, w, v, gc, A, Aqk, h_pre, v_new, gc_last, do, dh_final)
     dq, dk, db, dw, dv_raw, dg, dh0 = out

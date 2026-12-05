@@ -22,6 +22,21 @@ the earlier figures were single-run measurements. Historical records remain unch
 See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
 
 
+## [0.4.0-alpha.5] - 2026-12-05 (shard_map; preview)
+
+### Fixed
+- Every `pallas_call` output now declares its manual axis type (the union of its
+  inputs'), so training, prefill and Pallas decode type-check under
+  `jax.shard_map` with the default `check_vma=True`. Before, only
+  `check_vma=False` worked.
+
+### Tests
+- `tests_gdn2/test_t11_shard_map.py` traces the compiled paths under
+  `shard_map` (red before, green after). JAX's CPU Pallas interpreter fails
+  under `check_vma=True` (jax 0.12.0.1), so numerics under sharding rest on
+  `attestation/v04-shard-check-20261204`; compilation of this change on TPU is
+  pending.
+
 ## [0.4.0-alpha.4] - 2026-12-02 (decode on XLA; preview)
 
 ### Changed

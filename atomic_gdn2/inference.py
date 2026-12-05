@@ -22,7 +22,7 @@ import numpy as np
 import jax, jax.numpy as jnp
 from jax.experimental import pallas as pl
 from .precision import exp_nonpos, sanitize
-from .layout import cparams
+from .layout import cparams, out_struct
 from .config import BLRConfig
 
 __all__ = ["decode_step", "chunk_forward_inference", "LayerInputs",
@@ -273,8 +273,8 @@ def decode_step(q=None, k=None, v=None, w=None, b=None, g=None, state=None,
         grid=grid,
         in_specs=[ss, vs, vs, vs, vs, vs, vs, als, dts],
         out_specs=[vs, ss],
-        out_shape=[jax.ShapeDtypeStruct((bsz, H, D), q.dtype),
-                   jax.ShapeDtypeStruct((bsz, H, D, D), state_dtype)],
+        out_shape=[out_struct((bsz, H, D), q.dtype, st, q, k, v, w, b, g),
+                   out_struct((bsz, H, D, D), state_dtype, st, q, k, v, w, b, g)],
         compiler_params=cparams(cfg.vmem_mb if cfg is not None else 150.0),
         interpret=interpret,
     )(st, q, k, v, w, b, g, a_log_in, dt_in)
@@ -438,8 +438,8 @@ def chunk_forward_inference(q=None, k=None, v=None, w=None, b=None, g=None,
             grid=(bsz, H),
             in_specs=[io, io, io, io, io, io, sc, sc, hs, sg],
             out_specs=[io, hs],
-            out_shape=[jax.ShapeDtypeStruct((bsz, H, n, cfg.bt, D), q.dtype),
-                       jax.ShapeDtypeStruct((bsz, H, D, D), jnp.float32)],
+            out_shape=[out_struct((bsz, H, n, cfg.bt, D), q.dtype, q_c, k_c, v_c, w_c, b_c, gc_c, A, Aqk, h_in),
+                       out_struct((bsz, H, D, D), jnp.float32, q_c, k_c, v_c, w_c, b_c, gc_c, A, Aqk, h_in)],
             compiler_params=cparams(cfg.vmem_mb),
             interpret=cfg.interpret,
         )(q_c, k_c, v_c, w_c, b_c, gc_c, A, Aqk, h_in.astype(jnp.float32), seg_padded)

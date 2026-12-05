@@ -2,7 +2,7 @@
 import jax, jax.numpy as jnp
 from jax.experimental import pallas as pl
 from ..precision import make_dot, exp_nonpos, exp_clipped, sanitize
-from ..layout import causal_masks, cparams
+from ..layout import causal_masks, cparams, out_struct
 
 
 def _place(block, p0, p1, T):
@@ -93,5 +93,5 @@ def build_scores(q, k, b, gc, scale, cfg):
     return pl.pallas_call(
         lambda *r: _kernel(*r, scale=scale, cfg=cfg), grid=(bsz, H, nc),
         in_specs=[io] * 4, out_specs=[sc, sc],
-        out_shape=[jax.ShapeDtypeStruct((bsz, H, nc, bt, bt), jnp.float32)] * 2,
+        out_shape=[out_struct((bsz, H, nc, bt, bt), jnp.float32, q, k, b, gc)] * 2,
         compiler_params=cparams(cfg.vmem_mb), interpret=cfg.interpret)(q, k, b, gc)
