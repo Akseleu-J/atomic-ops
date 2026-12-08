@@ -1,0 +1,139 @@
+{
+ "env": {
+  "jax": "0.11.2",
+  "devices": [
+   "TPU_0(process=0,(0,0,0,0))",
+   "TPU_1(process=0,(1,0,0,0))",
+   "TPU_2(process=0,(0,1,0,0))",
+   "TPU_3(process=0,(1,1,0,0))",
+   "TPU_4(process=0,(0,2,0,0))",
+   "TPU_5(process=0,(1,2,0,0))",
+   "TPU_6(process=0,(0,3,0,0))",
+   "TPU_7(process=0,(1,3,0,0))"
+  ],
+  "kind": "TPU v5 lite",
+  "interpret": false,
+  "cfg": {
+   "bs2": 16,
+   "g_max": 5.0,
+   "bt": 128,
+   "wy_eps": 0.001
+  },
+  "check_vma": "default"
+ },
+ "shape": {
+  "B": 8,
+  "L": 2048,
+  "D": 128
+ },
+ "rows": {
+  "H16|single_device_global": {
+   "median_ms": 16.70039199998996,
+   "p95_ms": 16.955485000002568,
+   "compile_s": 16.02782064600001
+  },
+  "H16|mesh_data1_heads8": {
+   "median_ms": 3.1826419999845257,
+   "p95_ms": 3.261465500006011,
+   "compile_s": 16.040574397,
+   "collectives": {
+    "all-gather": 0,
+    "all-reduce": 0,
+    "reduce-scatter": 0,
+    "all-to-all": 0,
+    "collective-permute": 0
+   },
+   "rel_l2_vs_single": {
+    "o": 0.0,
+    "h": 0.0,
+    "dq": 0.0,
+    "dk": 0.0,
+    "dv": 0.0,
+    "dw": 0.0,
+    "db": 0.0,
+    "dg": 0.0,
+    "dh0": 0.0
+   },
+   "one_shard_alone_ms": 2.496480999980122
+  },
+  "H16|mesh_data2_heads4": {
+   "median_ms": 3.448041000012836,
+   "p95_ms": 3.912258499966015,
+   "compile_s": 16.18867687400001,
+   "collectives": {
+    "all-gather": 0,
+    "all-reduce": 0,
+    "reduce-scatter": 0,
+    "all-to-all": 0,
+    "collective-permute": 0
+   },
+   "rel_l2_vs_single": {
+    "o": 0.0,
+    "h": 0.0,
+    "dq": 0.0,
+    "dk": 0.0,
+    "dv": 0.0,
+    "dw": 0.0,
+    "db": 0.0,
+    "dg": 0.0,
+    "dh0": 0.0
+   },
+   "one_shard_alone_ms": 2.5057349999997314
+  },
+  "H16|mesh_data4_heads2": {
+   "median_ms": 3.173325500000601,
+   "p95_ms": 3.7906064999987166,
+   "compile_s": 15.686347793000039,
+   "collectives": {
+    "all-gather": 0,
+    "all-reduce": 0,
+    "reduce-scatter": 0,
+    "all-to-all": 0,
+    "collective-permute": 0
+   },
+   "rel_l2_vs_single": {
+    "o": 0.0,
+    "h": 0.0,
+    "dq": 0.0,
+    "dk": 0.0,
+    "dv": 0.0,
+    "dw": 0.0,
+    "db": 0.0,
+    "dg": 0.0,
+    "dh0": 0.0
+   },
+   "one_shard_alone_ms": 2.4540960000081213
+  },
+  "H16|mesh_data8_heads1": {
+   "median_ms": 3.1079300000271814,
+   "p95_ms": 3.181675999960021,
+   "compile_s": 17.48407483599999,
+   "collectives": {
+    "all-gather": 0,
+    "all-reduce": 0,
+    "reduce-scatter": 0,
+    "all-to-all": 0,
+    "collective-permute": 0
+   },
+   "rel_l2_vs_single": {
+    "o": 0.0,
+    "h": 0.0,
+    "dq": 0.0,
+    "dk": 0.0,
+    "dv": 0.0,
+    "dw": 0.0,
+    "db": 0.0,
+    "dg": 0.0,
+    "dh0": 0.0
+   },
+   "one_shard_alone_ms": 2.4148699999670953
+  }
+ },
+ "collective_counter_control": {
+  "all-gather": 0,
+  "all-reduce": 1,
+  "reduce-scatter": 0,
+  "all-to-all": 0,
+  "collective-permute": 0
+ }
+}

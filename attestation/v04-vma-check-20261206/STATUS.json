@@ -1,0 +1,35 @@
+{
+  "commit": "6d83faf11abe47f2699ea2c431d59506051755f9",
+  "overlay_commit": "e14627a1ec77a1da039bea2dd3baf9ae3cda46fa",
+  "worker_sha256": "cb83a4fc780bb3b0ba7dc545a3bcfecf600f0db8670ca7919e378c8ce3806ef9",
+  "extra_env": {
+    "SHARD_DEFAULT_VMA": "1",
+    "SHARD_H": "16"
+  },
+  "overlay_sha256": {
+    "atomic_gdn2/bwd/mega.py": "e0f78d91b79a10e06d60232fbe87835ad6b2d7a6f6eac242330928c969ffd3b7",
+    "atomic_gdn2/fwd/cd_slim.py": "c0241eaa1eea5d164394525a1e8de2a25d2118ba6eb1617a755cfb9f52fd9b40",
+    "atomic_gdn2/fwd/scores.py": "1b67e763d88e3ded05961df6c03ca29de8299b0469868e13844b4c491a015bae",
+    "atomic_gdn2/fwd/solve.py": "cc8b61e702591b0e7f45678af2dabd450cfa784cafda7c1dbd7cc66219411586",
+    "atomic_gdn2/inference.py": "2fe17128ef94e1a95c40f523f6af1329dbc4e3ec7b00416c09a090834591194e",
+    "atomic_gdn2/layout.py": "d55b9d4e2d5fe619f38cfaf9cbbac2951e6405ef2ce3d2d966d5abf067b46ae4"
+  },
+  "stages": {
+    "install": {
+      "exit": 0,
+      "seconds": 48.0
+    },
+    "clone": {
+      "exit": 0,
+      "seconds": 1.7
+    },
+    "checkout": {
+      "exit": 0,
+      "seconds": 0.1
+    },
+    "shard": {
+      "exit": 0,
+      "seconds": 173.7
+    }
+  }
+}

@@ -34,8 +34,9 @@ See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
 - `tests_gdn2/test_t11_shard_map.py` traces the compiled paths under
   `shard_map` (red before, green after). JAX's CPU Pallas interpreter fails
   under `check_vma=True` (jax 0.12.0.1), so numerics under sharding rest on
-  `attestation/v04-shard-check-20261204`; compilation of this change on TPU is
-  pending.
+  `attestation/v04-shard-check-20261204`. TPU compile of the training path under
+  default `check_vma` confirmed in `attestation/v04-vma-check-20261206`;
+  prefill and Pallas decode under `shard_map` are traced only.
 
 ## [0.4.0-alpha.4] - 2026-12-02 (decode on XLA; preview)
 
