@@ -6,7 +6,9 @@ import warnings
 import jax
 
 MB = 1024 * 1024
-DOT_MODES = ("highest", "bf16x3", "default")
+# "default" is the backend's own default matmul (bf16 on TPU, float32 on CPU); "bf16" is
+# explicit single-pass bfloat16 on every backend. See docs/NUMERICS.md.
+DOT_MODES = ("highest", "bf16x3", "bf16", "default")
 DIAGS = ("btl", "lean")
 BTL_HARD_LIMIT = 88.0     # exp overflow of one BTL leg (f32)
 BTL_WARN = 60.0
@@ -62,6 +64,12 @@ class BLRConfig:
         for m in (self.dot_mode, self.solve_dot_mode, self.b3_dot_mode):
             if m not in DOT_MODES:
                 raise ValueError(f"dot mode {m} not in {DOT_MODES}")
+        # single-pass bf16 ("default" is that on TPU) in the solve / backward B1-B3
+        # stages gave db errors up to 0.2 on aligned keys (docs/NUMERICS.md)
+        low = [n for n in ("solve_dot_mode", "b3_dot_mode") if getattr(self, n) in ("bf16", "default")]
+        if low:
+            warnings.warn(f"{', '.join(low)}: single-pass bfloat16 is outside the numerical contract, "
+                          "see docs/NUMERICS.md", UserWarning, stacklevel=3)
         if self.diag not in DIAGS:
             raise ValueError(f"diag must be in {DIAGS}")
         if self.diag == "btl" and self.btl_half_span_max > BTL_STOP:

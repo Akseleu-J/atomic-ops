@@ -22,6 +22,23 @@ the earlier figures were single-run measurements. Historical records remain unch
 See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
 
 
+## [0.4.0-alpha.6] - 2026-12-10 (M1 numerics; preview)
+
+### Fixed
+- **Wrong `dg` gradient wherever `g` has exact zeros** (inside the domain
+  `[-g_max, 0]`): `bwd/mega.py` gated terms with `exp_nonpos`'s mask `x < 0`,
+  dropping them when a chunk-relative decay was exactly 0. Measured `dg`
+  rel-L2 error 0.97 (all zeros), 0.035 (half zeros), 0.066 (decay then flat);
+  the other eight outputs were unaffected. The mask is now `x <= 0`. This
+  affected every precision mode and every earlier version; strictly negative
+  `g` (what the layer normally produces) was not affected.
+  Regression: `tests_gdn2/test_t13_zero_decay.py`. Not yet re-run on TPU.
+
+### Added
+- Dot mode `"bf16"`: one explicit bfloat16 pass with float32 accumulation, the
+  same on every backend (`"default"` stays backend-dependent).
+- `tests_gdn2/test_t12_precision_modes.py`: contract of the three modes.
+
 ## [0.4.0-alpha.5] - 2026-12-05 (shard_map; preview)
 
 ### Fixed

@@ -1,0 +1,79 @@
+# Numerical contract of atomic_gdn2
+
+Status: 2026-12-10, version 0.4.0-alpha.6. All numbers below are relative L2
+errors against a float64 token-serial reference unless said otherwise.
+
+## Precision modes
+
+| mode | meaning |
+|---|---|
+| `highest` | float32 products and accumulation |
+| `bf16x3` | three bfloat16 passes (hi·hi + hi·lo + lo·hi), float32 accumulation. Not bit-equal to float32: about 4e-6 on a single matmul against 2e-7 for `highest` |
+| `bf16` | one bfloat16 pass, explicit, the same on every backend (about 2e-3 on a matmul) |
+| `default` | the backend's own matmul: bfloat16 on TPU, float32 on CPU. Not a contract mode |
+
+Stages and their config keys: `dot_mode` (scores, C/D, B5, wp recompute),
+`solve_dot_mode` (WY ladder), `b3_dot_mode` (backward B1–B3). B4 always uses
+`highest`.
+
+**Default preset: `dot_mode=highest`, `solve_dot_mode=bf16x3`,
+`b3_dot_mode=bf16x3`, `wy_eps=1e-3`, `bs2=16`, `g_max=5`.**
+
+## Domain
+
+`g ∈ [-g_max, 0]`, both ends included. `k` normalised and `b` in (0, 1) as the
+layer constructs them. Gradients are correct for exact zeros in `g` since
+0.4.0-alpha.6 (before, `dg` was wrong by 3–97% there). At `g = -g_max` the
+`dg` error has a float32 floor of about 1.2e-3 in every mode.
+
+## Measured accuracy (CPU interpret, B=1 H=1 L=256 D=128, seeds 30/31, `wy_eps=0`)
+
+Worst gradient (rel L2) per input family; "aligned keys" means nearly identical
+unit keys with erase gate 0.999, the hardest case for the WY system.
+
+| preset | natural | g = −5 | aligned, g = 0 | aligned, g = −0.05 |
+|---|---|---|---|---|
+| all `highest` | 6e-7 | 1.2e-3 | 7e-6 | 3e-6 |
+| default modes | 8e-6 | 1.2e-3 | 4e-4 | 7e-5 |
+| all `bf16x3` | 9e-6 | 1.2e-3 | 4e-4 | 7e-5 |
+| `b3_dot_mode=bf16` | 4e-3 | 4e-3 | **0.20** | **0.03** |
+| all `bf16` | 5e-3 | 5e-3 | **0.16** | **0.04** |
+| default modes, `wy_eps=1e-3` | 9e-4 | 1.1e-3 | 2e-3 | 2e-3 |
+
+Forward output and state: ≤ 1e-6 (`highest`), ≤ 4e-5 (default), ≤ 1e-4 (all
+`bf16x3`), up to 3e-2 (all `bf16`).
+
+### Thresholds
+
+* Default preset: every output and gradient ≤ **5e-3**, enforced by
+  `tests_gdn2/test_t10`, `t13`, `t14` and the TPU attestations.
+* `bf16` (or `default` on TPU) in `solve_dot_mode` / `b3_dot_mode` is **outside
+  the contract**; the config warns.
+* `wy_eps=1e-3` (training default) adds about 1e-3 of bias, mostly to `db`;
+  `wy_eps=0` removes it. Both are within the threshold.
+
+## What this means for the first AdamW step
+
+With zero moments the first update is `g / (|g| + 1e-8)`, which turns tiny
+gradient errors into large update errors when `|g| ≲ 1e-8`.
+
+* Natural inputs, default modes: no sign flips; update rel L2 9e-3.
+* `g = −5`: half of the `dg` coordinates have `|g| < 1e-7`; about 0.6% of
+  update signs differ **even in all-`highest`** float32. So per-coordinate
+  update gates at strong decay measure float32 itself, not the mode.
+* `b3_dot_mode=bf16` on aligned keys: about 9% of update signs differ.
+
+## What is not established
+
+* All numbers are CPU interpret; the TPU MXU accumulates bf16x3 differently.
+  TPU attestations cover the default preset only
+  (`attestation/v04-edge-check-20261202`), and the zero-`g` fix has not yet run
+  on TPU.
+* Real checkpoint activations were not used, so removing clipping, `sanitize`
+  or `wy_eps` (as Marin does) is not justified or ruled out here.
+* A bfloat16 training path for 1B would need `b3` and `solve` kept in `bf16x3`;
+  `dot_mode=bf16` alone has not been measured.
+* The historical seed 0/1 parameter-update gate failures of the earlier kernel
+  generation are described in `KNOWN_LIMITATIONS.md` and were not re-examined.
+
+Script and raw results: `attestation/v04-numerics-20261210/` (`ref`, then `kern` per config).

@@ -22,7 +22,8 @@ checkpoint A_log/dt_bias; non-finite rows reset; per-head stability cap).
   5 replaces the 0.15 placeholder).
 
 ## Behavioural contracts
-1. **Domain**: `g ∈ [-g_max, 0]` (layer constructs it; API clamps and raises
+1. **Domain**: `g ∈ [-g_max, 0]` (gradients are correct on both ends,
+   including exact zeros, since 0.4.0-alpha.6) (layer constructs it; API clamps and raises
    outside — audit A6). `b, w ∈ (0, 1)` via sigmoid (Stage 2.1 fix).
 2. **Documents**: boundary token starts its document (`>=` semantics);
    boundaries inside a full chunk raise (for `segment_ids` and `cu_seqlens`
