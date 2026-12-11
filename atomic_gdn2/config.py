@@ -50,6 +50,8 @@ class BLRConfig:
     max_chunks_per_call: int = 32    # longer sequences are segmented (h carried)
     fused: bool = False              # hybrid forward: scores+solve+scan in one kernel (docs/HYBRID_KERNEL.md)
     recompute_bwd: bool = False      # with fused: keep only chunk states, recompute the rest in backward
+    stack_dots: bool = False         # one MXU call for matmuls sharing an operand (scores, B4)
+    leaf_inverse: str = "loop"       # ladder leaves: 'loop' (row substitution) | 'nilpotent' (3 matmuls)
     interpret: bool = dc.field(default_factory=_default_interpret)
     vmem_mb: float = 150.0
     # domain
@@ -75,6 +77,8 @@ class BLRConfig:
                           "see docs/NUMERICS.md", UserWarning, stacklevel=3)
         if self.diag not in DIAGS:
             raise ValueError(f"diag must be in {DIAGS}")
+        if self.leaf_inverse not in ("loop", "nilpotent"):
+            raise ValueError("leaf_inverse must be 'loop' or 'nilpotent'")
         if self.recompute_bwd and not self.fused:
             raise ValueError("recompute_bwd=True needs fused=True")
         # The TPU evidence for BTL_STOP predates btl_dm_scaling (alpha.7); keep the

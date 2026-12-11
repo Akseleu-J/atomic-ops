@@ -47,7 +47,21 @@ def _unit_scale(m, axis):
     return s, jnp.where(s > 0, 1.0 / jnp.where(s > 0, s, 1.0), 1.0)
 
 
-def _diag_btl(q, k, bk, gc, dAqk, dAkk, s0, s1, scale, dot, dm_scaling=True):
+def _left2(mq, mk, r, dot, stack):
+    """(mq @ r, mk @ r): one MXU call on [mq; mk] when stacking."""
+    from ..fwd.scores import pair_dot
+    return pair_dot(mq, mk, r, dot, stack)
+
+
+def _right2(mq, mk, lq, lk, dot, stack, sq=1.0):
+    """sq * mq.T @ lq + mk.T @ lk: one contraction over [sq * mq; mk] when stacking
+    (the unstacked form keeps the original rounding order)."""
+    if not stack:
+        return sq * dot(mq.T, lq) + dot(mk.T, lk)
+    return dot(jnp.concatenate([sq * mq, mk], 0).T, jnp.concatenate([lq, lk], 0))
+
+
+def _diag_btl(q, k, bk, gc, dAqk, dAkk, s0, s1, scale, dot, dm_scaling=True, stack=False):
     """BTL diagonal block of B4.
 
     The legs ea, ec span e^{-half}..e^{+half}. Their product is exact, but in a
@@ -78,16 +92,20 @@ def _diag_btl(q, k, bk, gc, dAqk, dAkk, s0, s1, scale, dot, dm_scaling=True):
         diag_q = jnp.sum(dMq * eye, axis=1)[:, None]          # dAqk_ii (dAkk_ii is 0: strict)
         dMq = dMq * (1.0 - eye)
         sq, iq = _unit_scale(dMq, 1); sk, ik = _unit_scale(dMk, 1)       # rows
+        lq, lk = _left2(dMq * iq[:, None], dMk * ik[:, None], kt, dot, stack)
+        dq_d = (scale * lq * ea) * sq[:, None]
+        dbk_d = (lk * ea) * sk[:, None]
+        # Right dots stay separate even when stacking: a column scale shared by dMq
+        # and dMk lets the smaller one's terms underflow again at long half-spans
+        # (bs2=32, g=-5: dg 1.3e-5 -> 1.2e-4 on CPU), and dgc's cancellation needs them.
         cq, jq = _unit_scale(dMq, 0); ck, jk = _unit_scale(dMk, 0)       # columns
-        dq_d = (scale * dot(dMq * iq[:, None], kt) * ea) * sq[:, None]
-        dbk_d = (dot(dMk * ik[:, None], kt) * ea) * sk[:, None]
         dk_d = ((scale * dot((dMq * jq[None, :]).T, qt) * ec) * cq[:, None]
                 + (dot((dMk * jk[None, :]).T, bkt) * ec) * ck[:, None])
         qd, kd, bkd = q[s0:s1], k[s0:s1], bk[s0:s1]
         dgc_d = qd * dq_d + bkd * dbk_d - kd * dk_d          # i == j terms cancel: omitted
         return dq_d + scale * diag_q * kd, dbk_d, dk_d + scale * diag_q * qd, dgc_d
-    dqt = scale * dot(dMq, kt); dbkt = dot(dMk, kt)
-    dkt = scale * dot(dMq.T, qt) + dot(dMk.T, bkt)
+    dqt, dbkt = _left2(dMq, dMk, kt, dot, stack); dqt = scale * dqt
+    dkt = _right2(dMq, dMk, qt, bkt, dot, stack, scale)
     dq_d, dbk_d, dk_d = dqt * ea, dbkt * ea, dkt * ec
     qd, kd, bkd = q[s0:s1], k[s0:s1], bk[s0:s1]
     return dq_d, dbk_d, dk_d, qd * dq_d + bkd * dbk_d - kd * dk_d
@@ -96,6 +114,7 @@ def _diag_btl(q, k, bk, gc, dAqk, dAkk, s0, s1, scale, dot, dm_scaling=True):
 def b4_2l_values(q, k, b, gc, dAqk, dAkk, *, scale, cfg, dot):
     """dAqk/dAkk already causal/strict-masked. Returns dq, dk, db, dgc for one chunk."""
     T, bs, bs2, dc_, c_ = cfg.bt, cfg.score_bs, cfg.bs2, cfg.diff_clip, cfg.clip
+    st = cfg.stack_dots
     idx = jnp.arange(T); bk = b * k; D = q.shape[-1]
     dk_global = jnp.zeros((T, D), jnp.float32); dgc_global = jnp.zeros((T, D), jnp.float32)
     dq_parts, dbk_parts = [], []
@@ -110,8 +129,8 @@ def b4_2l_values(q, k, b, gc, dAqk, dAkk, *, scale, cfg, dot):
             qt1, bkt1 = q[p0:p1] * a1, bk[p0:p1] * a1
             kt1 = k * c1 * before[:, None]
             dMq1 = dAqk[p0:p1] * before[None, :]; dMk1 = dAkk[p0:p1] * before[None, :]
-            dqt1 = scale * dot(dMq1, kt1); dbkt1 = dot(dMk1, kt1)
-            dkt1 = scale * dot(dMq1.T, qt1) + dot(dMk1.T, bkt1)
+            dqt1, dbkt1 = _left2(dMq1, dMk1, kt1, dot, st); dqt1 = scale * dqt1
+            dkt1 = _right2(dMq1, dMk1, qt1, bkt1, dot, st, scale)
             dq_loc = dq_loc + dqt1 * a1; dbk_loc = dbk_loc + dbkt1 * a1
             dk_global = sanitize(dk_global + dkt1 * c1 * before[:, None], c_)
             dgc_global = sanitize(dgc_global - dkt1 * kt1, c_)          # no mask (O-1)
@@ -125,8 +144,8 @@ def b4_2l_values(q, k, b, gc, dAqk, dAkk, *, scale, cfg, dot):
                 qt2, bkt2 = q[q0:q1] * a2, bk[q0:q1] * a2
                 kt2 = k[p0:q0] * c2
                 dMq2, dMk2 = dAqk[q0:q1, p0:q0], dAkk[q0:q1, p0:q0]
-                dqt2 = scale * dot(dMq2, kt2); dbkt2 = dot(dMk2, kt2)
-                dkt2 = scale * dot(dMq2.T, qt2) + dot(dMk2.T, bkt2)
+                dqt2, dbkt2 = _left2(dMq2, dMk2, kt2, dot, st); dqt2 = scale * dqt2
+                dkt2 = _right2(dMq2, dMk2, qt2, bkt2, dot, st, scale)
                 dq_loc = dq_loc + local_scatter(dqt2 * a2, lo, bs, D)
                 dbk_loc = dbk_loc + local_scatter(dbkt2 * a2, lo, bs, D)
                 dk_loc = dk_loc + local_scatter(dkt2 * c2, 0, bs, D)
@@ -134,7 +153,7 @@ def b4_2l_values(q, k, b, gc, dAqk, dAkk, *, scale, cfg, dot):
                 dgc_loc = dgc_loc + local_scatter(dqt2 * qt2 + dbkt2 * bkt2, lo, bs, D)
             if cfg.diag == "btl":
                 dq_d, dbk_d, dk_d, dgc_d = _diag_btl(q, k, bk, gc, dAqk, dAkk, q0, q1, scale, dot,
-                                                     dm_scaling=cfg.btl_dm_scaling)
+                                                     dm_scaling=cfg.btl_dm_scaling, stack=st)
             else:
                 dq_d, dbk_d, dk_d, dgc_d = _diag_lean(q, k, bk, gc, dAqk, dAkk, q0, q1, scale, dc_)
             dq_loc = dq_loc + local_scatter(dq_d, lo, bs, D)

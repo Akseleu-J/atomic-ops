@@ -33,7 +33,8 @@ def chunk_forward(q, k, v, w, b, g, h, *, scale, cfg):
     rq, rk = blr_rows(q, k, b * k, gc, scale, cfg, dot)
     Aq = sanitize(jnp.concatenate(rq, 0) * causal, cfg.clip)
     Akk = sanitize(jnp.concatenate(rk, 0) * strict, cfg.clip)
-    A = sanitize(ladder_inverse_leafbatched(Akk, cfg.wy_eps, T, cfg.mb, cfg.solve_dot_mode), cfg.clip)
+    A = sanitize(ladder_inverse_leafbatched(Akk, cfg.wy_eps, T, cfg.mb, cfg.solve_dot_mode,
+                                                  cfg.leaf_inverse), cfg.clip)
     egc, _ = exp_nonpos(gc)
     wp = sanitize(dot(A, b * k * egc), cfg.clip)
     u = sanitize(dot(A, w * v), cfg.clip)

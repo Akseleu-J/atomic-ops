@@ -42,6 +42,17 @@ See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
   `bwd/mega.py::chunk_backward` (extracted, the stored-residual kernel is
   otherwise unchanged). CPU: matches the stored-residual backward (bit-identical
   except dk/db/dg within 2e-6), FP64 gate unchanged. `tests_gdn2/test_t17_*`.
+- **Math/layout options** (off by default, TPU A/B pending), `tests_gdn2/test_t18_*`:
+  - `stack_dots`: matmuls that share an operand run as one MXU call — `[q; bk]`
+    against the common key side in the scores; `[dMq; dMk]` against `kt` and one
+    contraction for `dMqᵀ·qt + dMkᵀ·bkt` in B4. In the BTL diagonal the right
+    dots stay separate: a shared column scale let terms underflow again at
+    bs2=32, g=-5 (`dg` 1.3e-5 -> 1.2e-4, caught on CPU, fixed).
+  - `leaf_inverse="nilpotent"`: ladder leaves from
+    `(I-N)(I+N^2)(I+N^4)` on the block-diagonal part (exact since `N^8 = 0`),
+    full C x C MXU matmuls instead of 8 sequential row substitutions.
+  - CPU: both match the default path to <= 2e-6 and pass the FP64 gate at
+    g=-5 alone, at bs2=32 and on the full hybrid path.
 
 ## [0.4.0-alpha.7] - 2026-12-11 (BTL backward diagonal; preview)
 

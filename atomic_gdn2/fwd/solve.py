@@ -18,16 +18,40 @@ def _leaf_inverse(T_mb, mb, N):
     return jax.lax.fori_loop(0, mb, body, jnp.zeros((N, mb, mb), jnp.float32))
 
 
-def ladder_inverse_leafbatched(S, eps, C, base, mode="bf16x3"):
+def _leaf_inverse_nilpotent(Se, C, base):
+    """Inverses of all diagonal base x base blocks of I + Se at once.
+
+    The block-diagonal part N of the strictly lower Se is nilpotent with
+    N^base = 0, so (I + N)^-1 = (I - N)(I + N^2)(I + N^4)... exactly (log2(base)
+    factors). Each factor is a full C x C matmul (MXU) instead of base sequential
+    row substitutions (VPU); the product of block-diagonal matrices stays block
+    diagonal. Same device as deltanet-tpu's block inversion."""
+    ein = make_einsum("highest")
+    i = jnp.arange(C)
+    blk = (i[:, None] // base == i[None, :] // base).astype(jnp.float32)
+    eye = jnp.eye(C, dtype=jnp.float32)
+    N = Se * blk
+    P, cur = eye - N, N
+    for _ in range(max(0, base.bit_length() - 2)):          # log2(base) - 1 doublings
+        cur = ein("...ij,...jk->...ik", cur, cur)
+        P = P + ein("...ij,...jk->...ik", P, cur)
+    return P
+
+
+def ladder_inverse_leafbatched(S, eps, C, base, mode="bf16x3", leaf="loop"):
     nb = C // base
     assert C % base == 0 and nb & (nb - 1) == 0 and base & (base - 1) == 0
     ein = make_einsum(mode)
     Se = S * (1.0 - eps)
-    leaves = jnp.stack([Se[..., m*base:(m+1)*base, m*base:(m+1)*base] for m in range(nb)], axis=-3)
-    lead = leaves.shape[:-3]
-    flat = leaves.reshape((-1,) + leaves.shape[-3:])
-    X0 = jax.vmap(lambda t: _leaf_inverse(t, base, nb))(flat).reshape(lead + (nb, base, base))
-    X = [X0[..., m, :, :] for m in range(nb)]
+    if leaf == "nilpotent":
+        P = _leaf_inverse_nilpotent(Se, C, base)
+        X = [P[..., m*base:(m+1)*base, m*base:(m+1)*base] for m in range(nb)]
+    else:
+        leaves = jnp.stack([Se[..., m*base:(m+1)*base, m*base:(m+1)*base] for m in range(nb)], axis=-3)
+        lead = leaves.shape[:-3]
+        flat = leaves.reshape((-1,) + leaves.shape[-3:])
+        X0 = jax.vmap(lambda t: _leaf_inverse(t, base, nb))(flat).reshape(lead + (nb, base, base))
+        X = [X0[..., m, :, :] for m in range(nb)]
     b = base
     while b < C:
         n2, new = 2 * b, []
@@ -45,7 +69,8 @@ def ladder_inverse_leafbatched(S, eps, C, base, mode="bf16x3"):
 
 def _kernel(akk_ref, a_ref, *, cfg):
     S = akk_ref[0, 0].astype(jnp.float32)
-    a_ref[0, 0] = sanitize(ladder_inverse_leafbatched(S, cfg.wy_eps, cfg.bt, cfg.mb, cfg.solve_dot_mode), cfg.clip)
+    a_ref[0, 0] = sanitize(ladder_inverse_leafbatched(S, cfg.wy_eps, cfg.bt, cfg.mb, cfg.solve_dot_mode,
+                                                       cfg.leaf_inverse), cfg.clip)
 
 
 def wy_solve_leafbatched(Akk, cfg, group=None):
