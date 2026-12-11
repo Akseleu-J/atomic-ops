@@ -20,6 +20,9 @@ def make_blr_trainable(cfg, scale):
     def _fwd(q, k, v, w, b, g, h0):
         if cfg.fused:
             from .fwd.fused import fused_forward
+            if cfg.recompute_bwd:
+                r = fused_forward(q, k, v, w, b, g, scale, h0.astype(jnp.float32), cfg, residuals="states")
+                return r["o"], r["h_final"], dict(h_pre_all=r["h_pre_all"])
             r = fused_forward(q, k, v, w, b, g, scale, h0.astype(jnp.float32), cfg)
             return r["o"], r["h_final"], dict(gc=r["gc"], Aqk=r["Aqk"], A=r["A"], h_pre_all=r["h_pre_all"],
                                               v_new_all=r["v_new_all"], gc_last=r["gc_last"])
@@ -42,9 +45,14 @@ def make_blr_trainable(cfg, scale):
 
     def core_bwd(res, cts):
         do, dhf = cts
-        out = backward_mega(res["q"], res["k"], res["v"], res["w"], res["b"], res["gc"], res["A"],
-                            res["Aqk"], res["h_pre_all"], res["v_new_all"], res["gc_last"],
-                            do.astype(jnp.float32), dhf.astype(jnp.float32), scale, cfg)
+        if cfg.recompute_bwd:
+            from .bwd.fused_bwd import fused_backward
+            out = fused_backward(res["q"], res["k"], res["v"], res["w"], res["b"], res["g"], res["h_pre_all"],
+                                 do.astype(jnp.float32), dhf.astype(jnp.float32), scale, cfg)
+        else:
+            out = backward_mega(res["q"], res["k"], res["v"], res["w"], res["b"], res["gc"], res["A"],
+                               res["Aqk"], res["h_pre_all"], res["v_new_all"], res["gc_last"],
+                               do.astype(jnp.float32), dhf.astype(jnp.float32), scale, cfg)
         q, k, v, w, b, g, h0 = (res[n] for n in ("q", "k", "v", "w", "b", "g", "h0"))
         return (_fin(out["dq"], q.dtype, cfg), _fin(out["dk"], k.dtype, cfg),
                 _fin(out["dv_raw"], v.dtype, cfg), _fin(out["dw"], w.dtype, cfg),

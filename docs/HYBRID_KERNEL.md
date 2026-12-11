@@ -1,6 +1,8 @@
 # Hybrid fused kernel (0.5 line): Atomic + Marin + deltanet-tpu
 
-Status: design + phase 1 (fused forward) implemented behind `BLRConfig.fused`.
+Status: phase 1 (fused forward, `BLRConfig.fused`) and phase 2 (recompute
+backward, `BLRConfig(fused=True, recompute_bwd=True)`) implemented, CPU-verified;
+both off by default until TPU timing.
 Code from Marin (Apache-2.0, itself derived from this repository) and
 deltanet-tpu is not copied; the devices below are re-implemented here.
 
@@ -41,9 +43,15 @@ residuals for the backward; phase 2 recomputes them instead).
    `wy_solve_leafbatched` + `recompute_and_scan_slim`; same residuals; backward
    unchanged. Gate: equal to the three-kernel forward to float32 rounding, FP64
    gates unchanged, TPU time.
-2. **Recompute backward** (deltanet): store only chunk-boundary states (or
-   recompute them), recompute `Aqk`, `A` per chunk inside the backward;
-   residual memory drops from `O(L·T)` to `O(L/T·D²)`.
+2. **Recompute backward** (deltanet) — done: the forward keeps only the
+   chunk-start states; `bwd/fused_bwd.py` walks the chunks in reverse on a
+   sequential grid axis with `dL/dh` in a VMEM scratch, rebuilds `gc`, `Aqk`,
+   `A`, `v_new` with the forward's own `chunk_forward` and applies the shared
+   `chunk_backward` (extracted from `mega.py`). Residuals per chunk: `D²`
+   floats instead of `2TD + 2T² + D² + D` (5x less at T = D = 128). Cost: scores
+   and solve run twice. CPU: o, h, dq, dv, dw, dh0 bit-identical to the
+   stored-residual path; dk, db, dg within 2e-6 (compiler rounding); FP64 gate
+   unchanged.
 3. **In-chunk documents** (deltanet): segment-masked `gc`, scores and state
    reset, lifting the chunk-start restriction of `chunk_forward_inference`.
 4. **Fused prologue** (deltanet): optional in-kernel q/k normalisation and gate

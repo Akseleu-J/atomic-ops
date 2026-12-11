@@ -34,6 +34,14 @@ See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
   backward is unchanged. CPU: equal to the three-kernel forward to 4e-7;
   FP64 gate at g=-5 identical (worst 7.4e-6). Default off until TPU timing.
 - `tests_gdn2/test_t16_fused_forward.py`; T11 traces the fused path under `shard_map`.
+- **Phase 2, recompute backward** (`BLRConfig(fused=True, recompute_bwd=True)`,
+  `bwd/fused_bwd.py`): the forward keeps only the chunk-start states (5x fewer
+  residual floats at T = D = 128); the backward rebuilds scores, solve and
+  `v_new` per chunk on a reversed sequential grid axis with `dL/dh` in VMEM.
+  Per-chunk math is shared: `fwd/fused.py::chunk_forward` and
+  `bwd/mega.py::chunk_backward` (extracted, the stored-residual kernel is
+  otherwise unchanged). CPU: matches the stored-residual backward (bit-identical
+  except dk/db/dg within 2e-6), FP64 gate unchanged. `tests_gdn2/test_t17_*`.
 
 ## [0.4.0-alpha.7] - 2026-12-11 (BTL backward diagonal; preview)
 

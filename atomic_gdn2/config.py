@@ -49,6 +49,7 @@ class BLRConfig:
     group: int | None = None         # None -> all chunks
     max_chunks_per_call: int = 32    # longer sequences are segmented (h carried)
     fused: bool = False              # hybrid forward: scores+solve+scan in one kernel (docs/HYBRID_KERNEL.md)
+    recompute_bwd: bool = False      # with fused: keep only chunk states, recompute the rest in backward
     interpret: bool = dc.field(default_factory=_default_interpret)
     vmem_mb: float = 150.0
     # domain
@@ -74,6 +75,8 @@ class BLRConfig:
                           "see docs/NUMERICS.md", UserWarning, stacklevel=3)
         if self.diag not in DIAGS:
             raise ValueError(f"diag must be in {DIAGS}")
+        if self.recompute_bwd and not self.fused:
+            raise ValueError("recompute_bwd=True needs fused=True")
         # The TPU evidence for BTL_STOP predates btl_dm_scaling (alpha.7); keep the
         # warning until the TPU check of the fix lifts it.
         if self.diag == "btl" and self.btl_half_span_max > BTL_STOP:
