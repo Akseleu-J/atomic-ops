@@ -27,13 +27,13 @@ SCRIPT = textwrap.dedent('''
 
     which = sys.argv[1]
     B, H, D = 4, 4, 16
-    L = {"train": 32, "prefill": 35, "decode": 1, "mixed_axes": 32}[which]
-    cfg = make_cfg(bt=16, bc=8, mb=8, score_bs=16, bs2=8, interpret=False)
+    L = {"train": 32, "train_fused": 32, "prefill": 35, "decode": 1, "mixed_axes": 32}[which]
+    cfg = make_cfg(bt=16, bc=8, mb=8, score_bs=16, bs2=8, interpret=False, fused=which == "train_fused")
     xs = tuple(jnp.zeros((B, H, L, D), jnp.float32) for _ in range(6)) + (jnp.zeros((B, H, D, D), jnp.float32),)
     mesh = Mesh(np.array(jax.devices()).reshape(2, 2), ("data", "heads"))
     spec = P("data", "heads")
 
-    if which == "train":
+    if which in ("train", "train_fused"):
         fn = make_blr_trainable(cfg, 1.0)
         def f(*x):
             ys, pull = jax.vjp(fn, *x)
@@ -61,7 +61,7 @@ SCRIPT = textwrap.dedent('''
 ''')
 
 
-@pytest.mark.parametrize("which", ["train", "mixed_axes", "prefill", "decode"])
+@pytest.mark.parametrize("which", ["train", "train_fused", "mixed_axes", "prefill", "decode"])
 def test_shard_map_default_check_vma(which):
     env = dict(os.environ, JAX_PLATFORMS="cpu", XLA_FLAGS="--xla_force_host_platform_device_count=4",
                PYTHONPATH=ROOT + os.pathsep + os.environ.get("PYTHONPATH", ""))

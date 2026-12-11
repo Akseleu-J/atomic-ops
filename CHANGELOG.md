@@ -22,6 +22,19 @@ the earlier figures were single-run measurements. Historical records remain unch
 See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
 
 
+## [0.5.0-dev] - 2026-12-11 (hybrid kernel, phase 1)
+
+### Added
+- **Hybrid fused forward** (`BLRConfig(fused=True)`, `fwd/fused.py`, design in
+  `docs/HYBRID_KERNEL.md`): scores, WY solve, WY recompute and the state scan in
+  one `pallas_call` with grid `(B, H, n_chunks)`, the chunk axis sequential and
+  the state in a VMEM scratch (deltanet-tpu), `gc = tril @ g` inside the kernel
+  (Marin, deltanet-tpu), two-level BLR with the BTL diagonal and the ladder
+  solve (Atomic). Inputs stream per chunk. Residuals are the same, so the
+  backward is unchanged. CPU: equal to the three-kernel forward to 4e-7;
+  FP64 gate at g=-5 identical (worst 7.4e-6). Default off until TPU timing.
+- `tests_gdn2/test_t16_fused_forward.py`; T11 traces the fused path under `shard_map`.
+
 ## [0.4.0-alpha.7] - 2026-12-11 (BTL backward diagonal; preview)
 
 ### Fixed

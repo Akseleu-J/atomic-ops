@@ -48,6 +48,7 @@ class BLRConfig:
     # execution
     group: int | None = None         # None -> all chunks
     max_chunks_per_call: int = 32    # longer sequences are segmented (h carried)
+    fused: bool = False              # hybrid forward: scores+solve+scan in one kernel (docs/HYBRID_KERNEL.md)
     interpret: bool = dc.field(default_factory=_default_interpret)
     vmem_mb: float = 150.0
     # domain

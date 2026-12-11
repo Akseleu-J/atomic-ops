@@ -31,10 +31,11 @@ def out_struct(shape, dtype, *inputs):
     return jax.ShapeDtypeStruct(shape, dtype)
 
 
-def cparams(vmem_mb):
+def cparams(vmem_mb, semantics=None):
     from jax.experimental.pallas import tpu as pltpu
+    kw = {} if semantics is None else {"dimension_semantics": tuple(semantics)}
     for nm in ("CompilerParams", "TPUCompilerParams"):
         c = getattr(pltpu, nm, None)
         if c is not None:
-            return c(vmem_limit_bytes=int(vmem_mb * 1024 * 1024))
+            return c(vmem_limit_bytes=int(vmem_mb * 1024 * 1024), **kw)
     return None

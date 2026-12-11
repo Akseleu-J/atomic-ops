@@ -18,6 +18,11 @@ def make_blr_trainable(cfg, scale):
     scale = float(scale)
 
     def _fwd(q, k, v, w, b, g, h0):
+        if cfg.fused:
+            from .fwd.fused import fused_forward
+            r = fused_forward(q, k, v, w, b, g, scale, h0.astype(jnp.float32), cfg)
+            return r["o"], r["h_final"], dict(gc=r["gc"], Aqk=r["Aqk"], A=r["A"], h_pre_all=r["h_pre_all"],
+                                              v_new_all=r["v_new_all"], gc_last=r["gc_last"])
         gc = jnp.cumsum(g.astype(jnp.float32), axis=-2)
         Aqk, Akk = build_scores(q, k, b, gc, scale, cfg)
         A = wy_solve_leafbatched(Akk, cfg)
