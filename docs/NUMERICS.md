@@ -1,5 +1,7 @@
 # Numerical contract of atomic_gdn2
 
+> **DRAFT.** Updated 2026-12-11 for 0.4.0-alpha.7 (CPU numbers; TPU check pending).
+
 Status: 2026-12-10, version 0.4.0-alpha.6. All numbers below are relative L2
 errors against a float64 token-serial reference unless said otherwise.
 

@@ -22,7 +22,7 @@ the earlier figures were single-run measurements. Historical records remain unch
 See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
 
 
-## [0.5.0-dev] - 2026-12-11 (hybrid kernel, phase 1)
+## [0.5.0-dev] - 2026-12-11 (hybrid kernel, phases 1-2; DRAFT, not released)
 
 ### Added
 - **Hybrid fused forward** (`BLRConfig(fused=True)`, `fwd/fused.py`, design in

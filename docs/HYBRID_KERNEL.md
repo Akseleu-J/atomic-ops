@@ -1,5 +1,8 @@
 # Hybrid fused kernel (0.5 line): Atomic + Marin + deltanet-tpu
 
+> **DRAFT.** Working notes, not a published claim. Numbers are CPU-only until the
+> TPU A/B lands; wording and scope may change.
+
 Status: phase 1 (fused forward, `BLRConfig.fused`) and phase 2 (recompute
 backward, `BLRConfig(fused=True, recompute_bwd=True)`) implemented, CPU-verified;
 both off by default until TPU timing.
