@@ -18,23 +18,74 @@ def local_place(vals, T, offset):
 
 
 def _diag_lean(q, k, bk, gc, dAqk, dAkk, s0, s1, scale, dc_):
+    """Pairwise diagonal. Causal pairs i > j only, with the mask applied before exp
+    (the device Marin and deltanet-tpu use): exp(-inf) = 0 above the diagonal, and
+    no clip, so strong decay is not biased upward by exp(-diff_clip). The i == j
+    pair (decay exactly 1) is handled analytically and left out of dgc, where its
+    terms cancel exactly (see _diag_btl). dc_ is kept for the signature only."""
+    del dc_
     gd = gc[s0:s1]
-    E = jnp.exp(jnp.clip(gd[:, None, :] - gd[None, :, :], -dc_, dc_))
+    n = s1 - s0
+    ii = jnp.arange(n)
+    below = (ii[:, None] > ii[None, :])[:, :, None]
+    E = jnp.exp(jnp.where(below, gd[:, None, :] - gd[None, :, :], -jnp.inf))
     dMq, dMk = dAqk[s0:s1, s0:s1], dAkk[s0:s1, s0:s1]
+    diag_q = jnp.sum(dMq * (ii[:, None] == ii[None, :]), axis=1)[:, None]
     qd, kd, bkd = q[s0:s1], k[s0:s1], bk[s0:s1]
     Ek = E * kd[None, :, :]
     dq_d = scale * jnp.sum(dMq[:, :, None] * Ek, axis=1)
     dbk_d = jnp.sum(dMk[:, :, None] * Ek, axis=1)
     M = dMq[:, :, None] * (scale * qd)[:, None, :] + dMk[:, :, None] * bkd[:, None, :]
     dk_d = jnp.sum(M * E, axis=0)
-    return dq_d, dbk_d, dk_d, qd * dq_d + bkd * dbk_d - kd * dk_d
+    dgc_d = qd * dq_d + bkd * dbk_d - kd * dk_d
+    return dq_d + scale * diag_q * kd, dbk_d, dk_d + scale * diag_q * qd, dgc_d
 
 
-def _diag_btl(q, k, bk, gc, dAqk, dAkk, s0, s1, scale, dot):
+def _unit_scale(m, axis):
+    """max |m| along axis and its reciprocal (1 where the max is 0)."""
+    s = jnp.max(jnp.abs(m), axis=axis)
+    return s, jnp.where(s > 0, 1.0 / jnp.where(s > 0, s, 1.0), 1.0)
+
+
+def _diag_btl(q, k, bk, gc, dAqk, dAkk, s0, s1, scale, dot, dm_scaling=True):
+    """BTL diagonal block of B4.
+
+    The legs ea, ec span e^{-half}..e^{+half}. Their product is exact, but in a
+    dot the small leg meets the small score gradient dM first: dM * k * ec can
+    fall below the float32 normal range (~1.2e-38), and TPU flushes such
+    values to zero. At bs2=32, g=-5 (half ~ 77.5) this lost the dominant terms
+    of dg (rel L2 0.70 on TPU). With dm_scaling, each row (for the left dots)
+    or column (for the right dots) of dM is first scaled to max |.| = 1 and the
+    scale is restored after the large leg is applied, so only terms that are
+    negligible relative to their row/column can underflow. Off-diagonal blocks
+    never need this: there both legs are <= 1 (as in Marin and deltanet-tpu).
+    """
     from ..fwd.scores import btl_legs
     ea, ec = btl_legs(gc, s0, s1)
     qt, bkt, kt = q[s0:s1] * ea, bk[s0:s1] * ea, k[s0:s1] * ec
     dMq, dMk = dAqk[s0:s1, s0:s1], dAkk[s0:s1, s0:s1]
+    if dm_scaling:
+        # Second cause, the larger one (probe_b4_localize.py): each leg is exp of an
+        # argument up to +-half, whose rounding (~half * 6e-8) makes the leg off by
+        # ~5e-6 relative. dgc is a row-minus-column difference in which the i == j
+        # terms cancel exactly; through the legs they did not, and at strong decay
+        # dgc is small, so the residue dominated (dgc rel 4.5e-3 at bs2=32, g=-5).
+        # The i == j pair has decay exp(0) = 1 exactly: take it out of the dots,
+        # add its dq/dk contribution analytically, and leave it out of dgc.
+        n = s1 - s0
+        ii = jnp.arange(n)
+        eye = (ii[:, None] == ii[None, :]).astype(dMq.dtype)
+        diag_q = jnp.sum(dMq * eye, axis=1)[:, None]          # dAqk_ii (dAkk_ii is 0: strict)
+        dMq = dMq * (1.0 - eye)
+        sq, iq = _unit_scale(dMq, 1); sk, ik = _unit_scale(dMk, 1)       # rows
+        cq, jq = _unit_scale(dMq, 0); ck, jk = _unit_scale(dMk, 0)       # columns
+        dq_d = (scale * dot(dMq * iq[:, None], kt) * ea) * sq[:, None]
+        dbk_d = (dot(dMk * ik[:, None], kt) * ea) * sk[:, None]
+        dk_d = ((scale * dot((dMq * jq[None, :]).T, qt) * ec) * cq[:, None]
+                + (dot((dMk * jk[None, :]).T, bkt) * ec) * ck[:, None])
+        qd, kd, bkd = q[s0:s1], k[s0:s1], bk[s0:s1]
+        dgc_d = qd * dq_d + bkd * dbk_d - kd * dk_d          # i == j terms cancel: omitted
+        return dq_d + scale * diag_q * kd, dbk_d, dk_d + scale * diag_q * qd, dgc_d
     dqt = scale * dot(dMq, kt); dbkt = dot(dMk, kt)
     dkt = scale * dot(dMq.T, qt) + dot(dMk.T, bkt)
     dq_d, dbk_d, dk_d = dqt * ea, dbkt * ea, dkt * ec
@@ -82,7 +133,8 @@ def b4_2l_values(q, k, b, gc, dAqk, dAkk, *, scale, cfg, dot):
                 dgc_loc = dgc_loc + local_scatter(-(dkt2 * kt2), 0, bs, D)
                 dgc_loc = dgc_loc + local_scatter(dqt2 * qt2 + dbkt2 * bkt2, lo, bs, D)
             if cfg.diag == "btl":
-                dq_d, dbk_d, dk_d, dgc_d = _diag_btl(q, k, bk, gc, dAqk, dAkk, q0, q1, scale, dot)
+                dq_d, dbk_d, dk_d, dgc_d = _diag_btl(q, k, bk, gc, dAqk, dAkk, q0, q1, scale, dot,
+                                                     dm_scaling=cfg.btl_dm_scaling)
             else:
                 dq_d, dbk_d, dk_d, dgc_d = _diag_lean(q, k, bk, gc, dAqk, dAkk, q0, q1, scale, dc_)
             dq_loc = dq_loc + local_scatter(dq_d, lo, bs, D)

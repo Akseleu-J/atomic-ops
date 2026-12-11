@@ -38,6 +38,7 @@ class BLRConfig:
     bs2: int = 16           # inner BLR block (BTL diagonal size!). half_span = (bs2-1)/2*|g|
     diag: str = "btl"       # 'btl' (MXU) | 'lean' (exact non-centered, slower)
     diff_clip: float = 20.0
+    btl_dm_scaling: bool = True     # B4 BTL diagonal: unit-scale dM rows/cols (float32 underflow fix)
     # numerics
     clip: float = 1e4
     wy_eps: float = 1e-3
@@ -72,6 +73,8 @@ class BLRConfig:
                           "see docs/NUMERICS.md", UserWarning, stacklevel=3)
         if self.diag not in DIAGS:
             raise ValueError(f"diag must be in {DIAGS}")
+        # The TPU evidence for BTL_STOP predates btl_dm_scaling (alpha.7); keep the
+        # warning until the TPU check of the fix lifts it.
         if self.diag == "btl" and self.btl_half_span_max > BTL_STOP:
             warnings.warn(
                 f"BTL half-span {self.btl_half_span_max:.1f} at g=-g_max exceeds {BTL_STOP}: "

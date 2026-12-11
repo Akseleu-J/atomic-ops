@@ -1,7 +1,7 @@
 """Kernel A: two-level BLR scores (Aqk, Akk). Diagonal via BTL (MXU) or lean (exact, clipped)."""
 import jax, jax.numpy as jnp
 from jax.experimental import pallas as pl
-from ..precision import make_dot, exp_nonpos, exp_clipped, sanitize
+from ..precision import make_dot, exp_nonpos, sanitize
 from ..layout import causal_masks, cparams, out_struct
 
 
@@ -29,8 +29,12 @@ def _dia_btl(q, k, bk, gc, s0, s1, scale, dot):
 
 
 def _dia_lean(q, k, bk, gc, s0, s1, scale, dc_):
+    # Mask before exp (as in Marin / deltanet-tpu): causal pairs exact, others 0,
+    # no clip bias at strong decay. dc_ is kept for the signature only.
     gd = gc[s0:s1]
-    E, _ = exp_clipped(gd[:, None, :] - gd[None, :, :], -dc_, dc_)
+    ii = jnp.arange(s1 - s0)
+    causal = (ii[:, None] >= ii[None, :])[:, :, None]
+    E = jnp.exp(jnp.where(causal, gd[:, None, :] - gd[None, :, :], -jnp.inf))
     dq_ = scale * jnp.sum(q[s0:s1][:, None, :] * E * k[s0:s1][None, :, :], axis=-1)
     dk_ = jnp.sum(bk[s0:s1][:, None, :] * E * k[s0:s1][None, :, :], axis=-1)
     return dq_, dk_

@@ -23,8 +23,10 @@ Stages and their config keys: `dot_mode` (scores, C/D, B5, wp recompute),
 
 `g ∈ [-g_max, 0]`, both ends included. `k` normalised and `b` in (0, 1) as the
 layer constructs them. Gradients are correct for exact zeros in `g` since
-0.4.0-alpha.6 (before, `dg` was wrong by 3–97% there). At `g = -g_max` the
-`dg` error has a float32 floor of about 1.2e-3 in every mode.
+0.4.0-alpha.6 (before, `dg` was wrong by 3–97% there). Up to alpha.6 `dg` at
+`g = -g_max` had an error of about 1.2e-3 in every mode. It was not a float32
+limit but cancellation in the backward BTL diagonal (B4), fixed in alpha.7:
+`dg` at `g = -5` is now 1.4e-6 (all `highest`) to 5.5e-6 (default modes).
 
 ## Measured accuracy (CPU interpret, B=1 H=1 L=256 D=128, seeds 30/31, `wy_eps=0`)
 
@@ -33,12 +35,15 @@ unit keys with erase gate 0.999, the hardest case for the WY system.
 
 | preset | natural | g = −5 | aligned, g = 0 | aligned, g = −0.05 |
 |---|---|---|---|---|
-| all `highest` | 6e-7 | 1.2e-3 | 7e-6 | 3e-6 |
-| default modes | 8e-6 | 1.2e-3 | 4e-4 | 7e-5 |
+| all `highest` | 6e-7 | 2e-6 † | 7e-6 | 3e-6 |
+| default modes | 8e-6 | 9e-6 † | 4e-4 | 7e-5 |
 | all `bf16x3` | 9e-6 | 1.2e-3 | 4e-4 | 7e-5 |
 | `b3_dot_mode=bf16` | 4e-3 | 4e-3 | **0.20** | **0.03** |
 | all `bf16` | 5e-3 | 5e-3 | **0.16** | **0.04** |
 | default modes, `wy_eps=1e-3` | 9e-4 | 1.1e-3 | 2e-3 | 2e-3 |
+
+† Re-measured after the alpha.7 B4 fix (was 1.2e-3). The other rows of the
+`g = −5` column were measured before the fix and are upper bounds.
 
 Forward output and state: ≤ 1e-6 (`highest`), ≤ 4e-5 (default), ≤ 1e-4 (all
 `bf16x3`), up to 3e-2 (all `bf16`).
@@ -58,9 +63,10 @@ With zero moments the first update is `g / (|g| + 1e-8)`, which turns tiny
 gradient errors into large update errors when `|g| ≲ 1e-8`.
 
 * Natural inputs, default modes: no sign flips; update rel L2 9e-3.
-* `g = −5`: half of the `dg` coordinates have `|g| < 1e-7`; about 0.6% of
-  update signs differ **even in all-`highest`** float32. So per-coordinate
-  update gates at strong decay measure float32 itself, not the mode.
+* `g = −5`: half of the `dg` coordinates have `|g| < 1e-7`. Up to alpha.6
+  about 0.6% of update signs differed in every mode; after the alpha.7 B4 fix
+  none differ (all `highest` and default modes, seeds 30/31), update rel L2
+  ≤ 2e-4.
 * `b3_dot_mode=bf16` on aligned keys: about 9% of update signs differ.
 
 ## What is not established

@@ -22,6 +22,45 @@ the earlier figures were single-run measurements. Historical records remain unch
 See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
 
 
+## [0.4.0-alpha.7] - 2026-12-11 (BTL backward diagonal; preview)
+
+### Fixed
+- **`dg` error of the BTL diagonal in the backward (B4)**, the cause of the
+  bs2=32 cliff at g=-4.7..-5 measured on TPU (`dg` rel 0.70 at g=-5) and of
+  part of the ~1e-3 `dg` floor at strong decay. Two causes, both in
+  `bwd/b4.py::_diag_btl`:
+  1. *Cancellation.* `dgc = q*dq + bk*dbk - k*dk` is a row-minus-column sum in
+     which the `i == j` terms cancel exactly in real arithmetic. Through the
+     legs `exp(+-half)` each such term carries the legs' rounding (~half *
+     6e-8 relative); at strong decay the true `dgc` is small, so the residue
+     dominated (B4-only `dgc` rel 4.5e-3 at bs2=32, g=-5, CPU float32).
+     The `i == j` pair has decay exactly 1: it is now taken out of the dots,
+     its `dq`/`dk` contribution added analytically and left out of `dgc`.
+  2. *Underflow.* The small leg `e^{-half}` times a small score gradient falls
+     below the float32 normal range; TPU flushes it to zero. Each row (left
+     dots) or column (right dots) of `dM` is now scaled to max 1 before the
+     dot and the scale restored after the large leg.
+  B4-only `dgc` rel error at bs2=32, g=-5: 4.5e-3 -> 3.8e-6 (CPU); end to end
+  (T10 old preset) `dg` 1.3e-5. The default bs2=16 path also improves
+  (`dgc` 1.1e-4 -> 1.0e-7). `BLRConfig.btl_dm_scaling=False` restores the old
+  formula (used as the control in T10/T15). Marin and deltanet-tpu avoid the
+  problem differently: their diagonal is pairwise on the VPU with the mask
+  applied before `exp`, like our `diag="lean"`.
+- The 1.2e-3 `dg` error at `g=-g_max` reported in alpha.6 as a float32 floor
+  was this B4 cancellation: now 1.4e-6 (all `highest`) / 5.5e-6 (default),
+  and no first-step AdamW sign flips at g=-5 (was 0.6%).
+- **`diag="lean"`**: the pairwise diagonal now masks before `exp`
+  (`exp(where(i >= j, gc_i - gc_j, -inf))`, the Marin / deltanet-tpu device)
+  instead of clipping to `+-diff_clip`, which biased strong decay upward; the
+  backward also drops the `i == j` pair from `dgc`. B4-only `dgc` at bs2=32,
+  g=-5: 8.6e-5 -> 8.1e-8. `diff_clip` no longer affects the diagonal.
+- Defaults unchanged (`bs2=16`) until the TPU check (`scripts/btl_fix_check`)
+  confirms bs2=32 and its speed.
+
+### Added
+- `tests_gdn2/test_t15_btl_underflow.py`; `PR-prep/audit_probes/probe_b4_localize.py`
+  (outside the package) localizes the error to B4 against float64.
+
 ## [0.4.0-alpha.6] - 2026-12-10 (M1 numerics; preview)
 
 ### Fixed

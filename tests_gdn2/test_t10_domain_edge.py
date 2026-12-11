@@ -59,10 +59,11 @@ def test_default_preset_vjps_at_domain_edge():
 
 
 def test_this_gate_detects_the_old_preset():
-    """Control: the pre-0.4.0-alpha.3 preset (bs2=32, g_max=5) must fail this gate."""
+    """Control: the pre-0.4.0-alpha.3 preset (bs2=32, g_max=5, no B4 diagonal fix) must
+    fail this gate. With btl_dm_scaling (alpha.7) the same bs2/g_max passes: see T15."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        cfg = make_cfg(interpret=True, wy_eps=0.0, bs2=32, g_max=5.0)
+        cfg = make_cfg(interpret=True, wy_eps=0.0, bs2=32, g_max=5.0, btl_dm_scaling=False)
     assert _errors(cfg)["dg"] > LIMIT
 
 
