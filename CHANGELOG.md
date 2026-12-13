@@ -53,6 +53,18 @@ See [current methods](benchmarks/README.md) and [scope](KNOWN_LIMITATIONS.md).
     full C x C MXU matmuls instead of 8 sequential row substitutions.
   - CPU: both match the default path to <= 2e-6 and pass the FP64 gate at
     g=-5 alone, at bs2=32 and on the full hybrid path.
+- **TPU A/B (Colab v5e-1, `attestation/v05-colab-ab-20261213`)**: alpha.7 B4
+  fix confirmed (bs2=32 without it: `dg` 0.70 at g=-5; with it 6.4e-4; bs2=16
+  1.4e-5). Speed vs default: bs2=32 1.14-1.19x, stack 1.05-1.06x, nilpotent
+  ~1.00x, bs32+stack+nilpotent 1.17-1.24x (two sessions). The fused forward is
+  slower (0.68-0.82x; with recompute 0.54-0.65x) but cuts compiled temp memory
+  up to 5x and compile time ~45%. Small LM step: bs32+stack+nilpotent 1.03x,
+  loss identical to 1e-6 over 200 steps.
+
+### Fixed
+- `diag="lean"` (alpha.7 form `exp(where(bool3d, d, -inf))`) failed to compile
+  on TPU (XLA layout check, `rem == 0`). Now `exp(min(d, 0)) * mask`, the same
+  values (d <= 0 on causal pairs). CPU re-checked; TPU re-run pending.
 
 ## [0.4.0-alpha.7] - 2026-12-11 (BTL backward diagonal; preview)
 

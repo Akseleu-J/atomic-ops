@@ -27,8 +27,8 @@ def _diag_lean(q, k, bk, gc, dAqk, dAkk, s0, s1, scale, dc_):
     gd = gc[s0:s1]
     n = s1 - s0
     ii = jnp.arange(n)
-    below = (ii[:, None] > ii[None, :])[:, :, None]
-    E = jnp.exp(jnp.where(below, gd[:, None, :] - gd[None, :, :], -jnp.inf))
+    below = (ii[:, None] > ii[None, :]).astype(jnp.float32)[:, :, None]
+    E = jnp.exp(jnp.minimum(gd[:, None, :] - gd[None, :, :], 0.0)) * below   # see fwd/scores.py::_dia_lean
     dMq, dMk = dAqk[s0:s1, s0:s1], dAkk[s0:s1, s0:s1]
     diag_q = jnp.sum(dMq * (ii[:, None] == ii[None, :]), axis=1)[:, None]
     qd, kd, bkd = q[s0:s1], k[s0:s1], bk[s0:s1]

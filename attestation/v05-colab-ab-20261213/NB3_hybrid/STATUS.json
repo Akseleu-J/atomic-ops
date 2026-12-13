@@ -1,0 +1,17 @@
+{
+  "name": "NB3_hybrid",
+  "run_id": "20261213T084442Z",
+  "stages": [
+    {
+      "stage": "speed_hybrid",
+      "exit": 0,
+      "seconds": 570.9
+    },
+    {
+      "stage": "prefill_hybrid",
+      "exit": 0,
+      "seconds": 63.0
+    }
+  ],
+  "status": "completed"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "NB5_confirm",
+  "run_id": "20261213T123825Z",
+  "stages": [
+    {
+      "stage": "speed_confirm",
+      "exit": 0,
+      "seconds": 384.5
+    },
+    {
+      "stage": "prefill_confirm",
+      "exit": 0,
+      "seconds": 40.1
+    }
+  ],
+  "status": "completed"
+}

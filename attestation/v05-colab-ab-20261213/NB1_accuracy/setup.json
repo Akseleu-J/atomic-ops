@@ -1,0 +1,30 @@
+{
+  "name": "NB1_accuracy",
+  "base": "6d83faf11abe47f2699ea2c431d59506051755f9",
+  "overlay_commit": "b00b222422df5271602fa6d2100dd1853e84e4e8",
+  "overlay_sha256": {
+    "atomic_gdn2/bwd/b4.py": "e0fe740902e9f9f13032c584ba2bdc1123a07f8db151f37b226fddd1281b8dd7",
+    "atomic_gdn2/bwd/fused_bwd.py": "a4701ba416ef589a6a895cfa9a156967e676f58c0cf40765f4dfb740456c66b9",
+    "atomic_gdn2/bwd/mega.py": "4c42f6444d75d99abab4db90084c5213306290653ae71fa3575b8cc3f6de74e6",
+    "atomic_gdn2/config.py": "43eeb9afd21151420de7ec30a623b2c7fb0d98dc8ff759f0907f48e37aa3ccc1",
+    "atomic_gdn2/fwd/cd_slim.py": "c0241eaa1eea5d164394525a1e8de2a25d2118ba6eb1617a755cfb9f52fd9b40",
+    "atomic_gdn2/fwd/fused.py": "e59f4da837936e337f7f65452d96769a9f3b2d9cc5aa15ec83b3aaf8be1f23a4",
+    "atomic_gdn2/fwd/scores.py": "9737508f31e22d97b5c1be4d095553d5f904467c0f3dcea62ad339e1ccd7505d",
+    "atomic_gdn2/fwd/solve.py": "d43e35daddeececa66c43433375d58a7c246e071deebcd4323975b8fec88a91c",
+    "atomic_gdn2/inference.py": "2fe17128ef94e1a95c40f523f6af1329dbc4e3ec7b00416c09a090834591194e",
+    "atomic_gdn2/layout.py": "075f591d4abd7cf89fe6dd9e632ec85a3f6d6797e7346c34dc80c60ebfaa7b9a",
+    "atomic_gdn2/pipeline.py": "d743f251d8a5fa3abd3b781e98ee8c948e5d27418d9704d23826fe3649d63dac",
+    "atomic_gdn2/precision.py": "c228cf0a7cb04462fe1d5510eaea65b81d2a4942becc19f07a0353983d4f500d"
+  },
+  "worker_sha256": "67e560df60f249a1ebcfaccc4e1019f2c48639d9be3b1633aa2b871e2501b99f",
+  "packages": [
+    "jax[tpu]==0.11.2",
+    "jaxlib==0.11.2",
+    "libtpu==0.0.48.1",
+    "numpy==2.1.3",
+    "optax==0.2.8",
+    "ml_dtypes==0.6.0"
+  ],
+  "run_id": "20261213T080600Z",
+  "devices": "[TpuDevice(id=0, process_index=0, coords=(0,0,0), core_on_chip=0)]"
+}

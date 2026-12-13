@@ -1,0 +1,12 @@
+{
+  "name": "NB2_speed_core",
+  "run_id": "20261213T081552Z",
+  "stages": [
+    {
+      "stage": "speed_core",
+      "exit": 0,
+      "seconds": 670.6
+    }
+  ],
+  "status": "completed"
+}

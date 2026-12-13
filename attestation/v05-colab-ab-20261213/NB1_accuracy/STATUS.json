@@ -1,0 +1,22 @@
+{
+  "name": "NB1_accuracy",
+  "run_id": "20261213T080600Z",
+  "stages": [
+    {
+      "stage": "ref",
+      "exit": 0,
+      "seconds": 34.3
+    },
+    {
+      "stage": "acc_a",
+      "exit": -6,
+      "seconds": 28.9
+    },
+    {
+      "stage": "acc_b",
+      "exit": 0,
+      "seconds": 221.4
+    }
+  ],
+  "status": "completed"
+}

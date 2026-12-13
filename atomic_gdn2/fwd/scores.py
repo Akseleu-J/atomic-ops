@@ -39,12 +39,15 @@ def _dia_btl(q, k, bk, gc, s0, s1, scale, dot, stack=False):
 
 
 def _dia_lean(q, k, bk, gc, s0, s1, scale, dc_):
-    # Mask before exp (as in Marin / deltanet-tpu): causal pairs exact, others 0,
-    # no clip bias at strong decay. dc_ is kept for the signature only.
+    # Causal pairs exact, others 0, no clip bias at strong decay. For i >= j the
+    # difference is <= 0 (g <= 0), so exp(min(d, 0)) is exact there and <= 1 above
+    # the diagonal before the float mask zeroes it (deltanet-tpu's _nonpositive).
+    # A where(bool 3-D, d, -inf) form failed to compile on TPU (Mosaic layout
+    # check, Colab v5e-1, 2026-12-13). dc_ is kept for the signature only.
     gd = gc[s0:s1]
     ii = jnp.arange(s1 - s0)
-    causal = (ii[:, None] >= ii[None, :])[:, :, None]
-    E = jnp.exp(jnp.where(causal, gd[:, None, :] - gd[None, :, :], -jnp.inf))
+    causal = (ii[:, None] >= ii[None, :]).astype(jnp.float32)[:, :, None]
+    E = jnp.exp(jnp.minimum(gd[:, None, :] - gd[None, :, :], 0.0)) * causal
     dq_ = scale * jnp.sum(q[s0:s1][:, None, :] * E * k[s0:s1][None, :, :], axis=-1)
     dk_ = jnp.sum(bk[s0:s1][:, None, :] * E * k[s0:s1][None, :, :], axis=-1)
     return dq_, dk_
