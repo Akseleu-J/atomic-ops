@@ -50,8 +50,9 @@ class BLRConfig:
     max_chunks_per_call: int = 32    # longer sequences are segmented (h carried)
     fused: bool = False              # hybrid forward: scores+solve+scan in one kernel (docs/HYBRID_KERNEL.md)
     recompute_bwd: bool = False      # with fused: keep only chunk states, recompute the rest in backward
-    stack_dots: bool = False         # one MXU call for matmuls sharing an operand (scores, B4)
-    leaf_inverse: str = "loop"       # ladder leaves: 'loop' (row substitution) | 'nilpotent' (3 matmuls)
+    fused_group: int | None = 8      # chunks per fused grid step (None -> all); largest divisor of nc used
+    stack_dots: bool = True          # one MXU call for matmuls sharing an operand (scores, B4); TPU 1.05-1.06x
+    leaf_inverse: str = "nilpotent"  # ladder leaves: 'nilpotent' (3 MXU matmuls) | 'loop' (row substitution)
     interpret: bool = dc.field(default_factory=_default_interpret)
     vmem_mb: float = 150.0
     # domain

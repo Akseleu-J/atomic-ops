@@ -68,3 +68,16 @@ def test_fused_trainable_vjps_at_domain_edge():
         return jax.jit(f)(xs)
     err = {n: _rel(a, r) for n, a, r in zip(LABELS, run(make_blr_trainable(cfg, 1.0)), run(_serial))}
     assert max(err.values()) < 5e-3, err
+
+
+def test_fused_group_size_does_not_change_results():
+    """Blocks of G chunks per grid step (cfg.fused_group) only regroup the work."""
+    q, k, v, w, b, g, h0 = _inputs(H=1, L=512)
+    cfg = make_cfg(interpret=True)
+    ch = lambda t: t.reshape(t.shape[0], t.shape[1], -1, cfg.bt, t.shape[-1])
+    args = tuple(map(ch, (q, k, v, w, b, g)))
+    one = fused_forward(*args, 1.0, h0, cfg.with_(fused_group=1))
+    for G in (2, 4):
+        got = fused_forward(*args, 1.0, h0, cfg.with_(fused_group=G))
+        err = {n: _rel(got[n], one[n]) for n in ("o", "h_final", "Aqk", "A", "h_pre_all", "v_new_all")}
+        assert max(err.values()) < 1e-6, (G, err)

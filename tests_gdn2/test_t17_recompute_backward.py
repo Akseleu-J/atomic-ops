@@ -72,3 +72,11 @@ def test_states_mode_keeps_only_chunk_states():
 def test_recompute_needs_fused():
     with pytest.raises(ValueError):
         make_cfg(recompute_bwd=True)
+
+
+def test_recompute_with_blocks_of_two_chunks():
+    xs = _inputs(H=1, L=512, seed=9)
+    stored = _vjp(_cfg(fused=True, fused_group=1), xs)
+    recomp = _vjp(_cfg(fused=True, recompute_bwd=True, fused_group=2), xs)
+    err = {n: _rel(a, r) for n, a, r in zip(LABELS, recomp, stored)}
+    assert max(err.values()) < 1e-5, err

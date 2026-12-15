@@ -1,4 +1,4 @@
-"""T18: math/layout optimizations change only rounding.
+"""T18: math/layout optimizations change only rounding (both on by default since 2026-12-13).
 
 stack_dots: one MXU call for matmuls sharing an operand (scores, B4).
 leaf_inverse='nilpotent': ladder leaves by (I-N)(I+N^2)(I+N^4) on the MXU.
@@ -31,7 +31,7 @@ def _chunks(cfg, H=2, L=256, decay=None):
 
 @pytest.mark.parametrize("bs2", [16, 32])
 def test_stacked_scores_match(bs2):
-    base = _cfg(bs2=bs2)
+    base = _cfg(bs2=bs2, stack_dots=False)
     q, k, v, w, b, g = _chunks(base, decay=4.0)
     gc = jnp.cumsum(g, axis=-2)
     ref = build_scores(q, k, b, gc, 0.3, base)
@@ -40,7 +40,7 @@ def test_stacked_scores_match(bs2):
 
 
 def test_nilpotent_leaves_match_loop():
-    base = _cfg()
+    base = _cfg(leaf_inverse="loop")
     q, k, v, w, b, g = _chunks(base)
     gc = jnp.cumsum(g, axis=-2)
     _, Akk = build_scores(q, k, b, gc, 1.0, base)
@@ -61,9 +61,9 @@ def _gate(cfg):
 
 
 @pytest.mark.parametrize("kw", [
-    dict(stack_dots=True),
+    dict(stack_dots=True, leaf_inverse="loop"),
     dict(stack_dots=True, bs2=32),
-    dict(leaf_inverse="nilpotent"),
+    dict(leaf_inverse="nilpotent", stack_dots=False),
     dict(stack_dots=True, leaf_inverse="nilpotent", fused=True, recompute_bwd=True),
 ], ids=["stack", "stack_bs32", "nilpotent", "all_hybrid"])
 def test_fp64_gate_at_domain_edge(kw):
