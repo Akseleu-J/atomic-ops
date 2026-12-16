@@ -4,27 +4,54 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Credential-shaped strings
+        run: python ci/check_secrets.py
+      - name: Tests before build (CPU, pinned versions)
+        run: |
+          python -m pip install --upgrade pip build
+          pip install -c constraints-ci.txt "jax[cpu]" jaxlib numpy scipy flax optax pytest pytest-xdist
+          pip install -e .
+          pytest tests_gdn2/ -q -m "not slow" -c pytest_gdn2.ini
+        env:
+          JAX_PLATFORMS: cpu
+      - name: Build sdist and wheel
+        run: python -m build
+      - name: Clean-environment import check and SBOM
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install -c constraints-ci.txt dist/*.whl
+          cd /tmp && /tmp/clean/bin/python -c "import atomic_gdn2, atomic_ops"
+          cd "$GITHUB_WORKSPACE" && /tmp/clean/bin/python scripts/make_sbom.py --wheel dist/*.whl -o sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: |
+            dist/
+            sbom.cdx.json
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.10'
-
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install build
-
-    - name: Build package
-      run: python -m build
-
-    - name: Publish to PyPI
-      uses: pypa/gh-action-pypi-publish@release/v1
-      with:
-        password: ${{ secrets.PYPI_API_TOKEN }}
-        skip-existing: true
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write   # Trusted Publishing: short-lived OIDC credential, no stored API token
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: artifact
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: artifact/dist

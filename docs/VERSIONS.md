@@ -18,3 +18,13 @@ Not yet run: jax 0.12.x on TPU; Python 3.10/3.11 (declared in classifiers, absen
 Each CI run builds the wheel, installs it into a clean environment, imports it, and uploads the wheel and a
 CycloneDX SBOM (`scripts/make_sbom.py`, runtime dependency closure with installed versions, wheel SHA-256).
 The SBOM lists what was installed in CI, not every version the range allows.
+
+## Publishing
+
+`publish.yml` (GitHub release) and `publish-testpypi.yml` (manual) run the secret scan and `tests_gdn2` with the pinned
+versions before building, check the wheel in a clean environment, and publish through PyPI Trusted Publishing (OIDC,
+no stored token). One-time setup that only the project owner can do: on pypi.org and test.pypi.org add a trusted
+publisher for repository `Akseleu-J/atomic-ops`, workflow `publish.yml` / `publish-testpypi.yml`, environment `pypi` /
+`testpypi`; create those two environments in the repository settings (add a required reviewer for `pypi`). Until then
+the publish job fails at the credential exchange and nothing is uploaded. The `PYPI_API_TOKEN` and `TESTPY_API_TOKEN`
+secrets are no longer used and should be deleted.
