@@ -50,7 +50,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install "jax[cpu]==0.11.2" "jaxlib==0.11.2"
+          pip install -c constraints-ci.txt "jax[cpu]" jaxlib
           pip install -e ".[dev]"
 
       - name: Run CPU smoke tests (interpret=True)
@@ -90,10 +90,32 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install "jax[cpu]==0.11.2" "jaxlib==0.11.2" \
-                      "numpy==2.1.0" "scipy==1.15.0" \
-                      "flax==0.12.9" "optax==0.2.8" \
+          pip install -c constraints-ci.txt "jax[cpu]" jaxlib numpy scipy flax optax \
                       pytest pytest-xdist
           pip install -e .
       - name: Run atomic_gdn2 tests
         run: pytest tests_gdn2/ -v -m "not slow" -c pytest_gdn2.ini
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel -o dist
+      - name: Install into a clean environment and import
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install -c constraints-ci.txt dist/*.whl
+          cd /tmp && /tmp/clean/bin/python -c "import atomic_gdn2, atomic_ops; print(atomic_gdn2.__version__)"
+      - name: SBOM (CycloneDX)
+        run: /tmp/clean/bin/python scripts/make_sbom.py --wheel dist/*.whl -o dist/sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-and-sbom
+          path: dist/

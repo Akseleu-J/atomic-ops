@@ -1,0 +1,7 @@
+# Exact versions the CPU CI installs (the supported range is in pyproject.toml). Update together with docs/VERSIONS.md.
+jax==0.11.2
+jaxlib==0.11.2
+numpy==2.1.0
+scipy==1.15.0
+flax==0.12.9
+optax==0.2.8

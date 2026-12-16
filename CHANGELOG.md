@@ -7,6 +7,7 @@
 - Add `atomic_gdn2.__all__` and the public-API snapshot test `tests_gdn2/test_t21_public_api.py`; add `docs/API.md` with the compatibility rules.
 - Add `ci/check_secrets.py` (credential-shaped strings, values never printed), wired into pre-commit and CI.
 - Add `NOTICE` with acknowledgements; file-by-file provenance confirmation is still open before 1.0.0.
+- Add `constraints-ci.txt`, `docs/VERSIONS.md` (version map), `scripts/make_sbom.py` (CycloneDX SBOM) and a CI `package` job that builds the wheel, installs it into a clean environment and uploads wheel plus SBOM.
 - Add named presets (`make_cfg(preset=...)`); the default stays `base`.
 
 ### Documentation and evidence — 2026-10-17
