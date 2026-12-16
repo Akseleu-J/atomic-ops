@@ -1,7 +1,7 @@
 """Single backward launch: B2+B1+B3+B4+B5, reverse loop over chunks per (batch, head)."""
 import jax, jax.numpy as jnp
 from jax.experimental import pallas as pl
-from ..precision import make_dot, exp_nonpos, sanitize
+from ..precision import make_dot, dot_exact_lhs, exp_nonpos, sanitize
 from ..layout import causal_masks, cparams, out_struct
 from .b4 import b4_2l_values
 
@@ -11,7 +11,8 @@ def chunk_backward(q, k, b, w, v, gc, A, Aqk, h_pre, v_new, gc_last, do, dh, *, 
     Returns (dq, dk, db, dw, dv_raw, dg, dh before this chunk). Shared by the
     stored-residual kernel below and the recompute kernel (bwd/fused_bwd.py)."""
     dot3 = make_dot(cfg.b3_dot_mode); dot_hi = make_dot(cfg.dot_mode)
-    dot4 = make_dot("highest")  # fixed: b4_dot_mode removed (T4 phantom audit, v0.2.0)
+    dot4 = make_dot(cfg.b4_dot_mode)   # B4 score gradients (default highest; b4_dot_mode was removed in v0.2.0 as a phantom, it is wired again)
+    dot_wp = make_dot(cfg.wp_dot_mode or cfg.dot_mode)
     T, c_ = cfg.bt, cfg.clip
     idx = jnp.arange(T)
     causal, strict = causal_masks(T)
@@ -21,7 +22,7 @@ def chunk_backward(q, k, b, w, v, gc, A, Aqk, h_pre, v_new, gc_last, do, dh, *, 
     ekg, mkg = exp_nonpos(gc_last[None, :] - gc)
     kb = b * k * egc
     kg = sanitize(k * ekg, c_); qg = sanitize(q * egc, c_)
-    wp = sanitize(dot_hi(A, kb), c_)
+    wp = sanitize(dot_wp(A, kb), c_)
     dAqk = dot3(do, v_new.T) * causal                                  # B2
     dv_new = sanitize(dot3(Aqk.T, do) + dot3(kg, dh), c_)              # B1
     dec, mdec = exp_nonpos(gc_last)
@@ -43,7 +44,8 @@ def chunk_backward(q, k, b, w, v, gc, A, Aqk, h_pre, v_new, gc_last, do, dh, *, 
     dgc_last = jnp.sum(dx * mkg, axis=0) + dec * jnp.sum(dh_next * h_pre, axis=-1) * mdec
     dgc3 = sanitize(dgc3 + last * dgc_last[None, :], c_)
     dq4, dk4, db4, dgc4 = b4_2l_values(q, k, b, gc, dAqk, dAkk * strict, scale=scale, cfg=cfg, dot=dot4)
-    dg_ = dot4(triu, dgc3 + dgc4)                                       # B5
+    dgc_all = dgc3 + dgc4
+    dg_ = dot_exact_lhs(triu, dgc_all) if cfg.b5_mode == "split3" else make_dot("highest")(triu, dgc_all)   # B5
     return (sanitize(dq3 + dq4, c_), sanitize(dk3 + dk4, c_), sanitize(db3 + db4, c_),
             sanitize(dwv * v, c_), sanitize(dwv * w, c_), sanitize(dg_, c_), dh)
 

@@ -34,6 +34,22 @@ def einsum_bf16(spec, a, b):
     return jnp.einsum(spec, a.astype(jnp.bfloat16), b.astype(jnp.bfloat16), preferred_element_type=jnp.float32)
 
 
+def dot_exact_lhs(m01, x):
+    """m01 @ x for a 0/1 (exactly bf16) matrix m01: x is split into three bf16 pieces
+    (24 bits) and each piece is multiplied in one DEFAULT pass with float32 accumulation.
+    Three passes with the accuracy of HIGHEST (six passes) for this operand pair."""
+    m = m01.astype(jnp.bfloat16)
+    r = x
+    parts = []
+    for _ in range(3):
+        p = r.astype(jnp.bfloat16)
+        parts.append(p)
+        r = r - p.astype(jnp.float32)
+    acc = jnp.dot(m, parts[2], preferred_element_type=jnp.float32)      # smallest piece first
+    acc = acc + jnp.dot(m, parts[1], preferred_element_type=jnp.float32)
+    return acc + jnp.dot(m, parts[0], preferred_element_type=jnp.float32)
+
+
 def make_dot(mode: str):
     if mode == "bf16x3":
         return dot_bf16x3

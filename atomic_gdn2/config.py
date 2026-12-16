@@ -45,6 +45,9 @@ class BLRConfig:
     dot_mode: str = "highest"        # scores / cd / B5 / wp recompute
     solve_dot_mode: str = "bf16x3"   # ladder
     b3_dot_mode: str = "bf16x3"      # B1/B2/B3
+    b4_dot_mode: str = "highest"     # B4 score-gradient dots (BTL legs, off-diagonal blocks)
+    b5_mode: str = "matmul"          # B5 reverse cumulative sum: 'matmul' (triu @ x, HIGHEST) | 'split3' (3 exact bf16 passes)
+    wp_dot_mode: str | None = None   # backward recompute of wp = A @ (b k e^gc); None -> dot_mode
     # execution
     group: int | None = None         # None -> all chunks
     max_chunks_per_call: int = 32    # longer sequences are segmented (h carried)
@@ -78,6 +81,11 @@ class BLRConfig:
                           "see docs/NUMERICS.md", UserWarning, stacklevel=3)
         if self.diag not in DIAGS:
             raise ValueError(f"diag must be in {DIAGS}")
+        if self.b5_mode not in ("matmul", "split3"):
+            raise ValueError("b5_mode must be 'matmul' or 'split3'")
+        for m in (self.b4_dot_mode, self.wp_dot_mode):
+            if m is not None and m not in DOT_MODES:
+                raise ValueError(f"dot mode must be in {DOT_MODES}")
         if self.leaf_inverse not in ("loop", "nilpotent"):
             raise ValueError("leaf_inverse must be 'loop' or 'nilpotent'")
         if self.recompute_bwd and not self.fused:
