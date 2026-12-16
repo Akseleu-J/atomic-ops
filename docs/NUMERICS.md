@@ -83,6 +83,28 @@ agree; worst gradient, relative L2) and timed at B=16, L=4096, H=6:
 External kernels on the same inputs (fp32): natural 3.2–3.5e-6, aligned 1.2e-5, g = −5 6.3e-4 – 8.3e-4 (they have
 no `g_max` guard).
 
+## How often the trained models reach strong decay
+
+FP32 serial forward of the published checkpoints (`Akseleu/Atomic-GDN2`, `hybrid` 307M and `baseline` 334M) on
+24 × 512 real OpenWebText tokens per model; mean next-token loss 2.87 and 2.88. `g = -min(softplus(·), 5)` was
+recorded at every GDN-2 layer (21 and 28 layers; 264M and 352M channel-token values). Window means use aligned
+32-token windows (`bs2=32`). Raw per-layer counts: Kaggle kernel `atomic-gdn2-gate-dist`, model revision `253ecc40`.
+
+| | hybrid 307M | baseline 334M |
+|---|---|---|
+| median \|g\| bin | 0.25–0.5 | 0.25–0.5 |
+| values with \|g\| > 1 | 6.9% | 6.8% |
+| values with \|g\| ≥ 4.5 | 0.014% | 0.021% |
+| clamped at `g_max = 5` | 0.005% | 0.012% |
+| 32-token windows with mean \|g\| > 3 | 0.0099% | 0.024% |
+| 32-token windows with mean \|g\| > 4.5 | 0 | 0.0071% (783 of 11.0M) |
+| largest window mean \|g\| | 4.29 | 5.00 (fully clamped) |
+
+So the `g = −5` region that decides the `dg` accuracy and the `bs2=32` limit (valid only for `g_max ≲ 4.5`) is almost
+unused by these models: windows beyond 4.5 exist only in the baseline (layers `Block_2/GDN2Sub_3`, `Block_3/GDN2Sub_1`)
+and make up less than 0.01% of windows. This is a forward measurement on 12k tokens, not a training-dynamics result;
+it says nothing about how much the `dg` error matters when the gate is near −5 during training.
+
 ## What this means for the first AdamW step
 
 With zero moments the first update is `g / (|g| + 1e-8)`, which turns tiny
