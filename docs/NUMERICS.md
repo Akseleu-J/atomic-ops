@@ -77,6 +77,16 @@ agree; worst gradient, relative L2) and timed at B=16, L=4096, H=6:
 `solve_dot_mode="highest"` adds nothing once `b4_dot_mode="bf16x3"` is on. Error is flat in sequence length
 (L = 1024, 4096, 16384 measured) and does not accumulate with it.
 
+Select a preset with `make_cfg(preset="mid")` (`atomic_gdn2.PRESETS`; explicit keywords override it). `hybrid` is
+the fused path with default dot modes (`fused=True, fused_group=8`), `lowmem` is `fast` with `recompute_bwd=True`.
+
+**Default (M2 decision, 2026-12-16).** The default stays `base` for now. `hybrid` meets the rule "same gates, no
+loss of time, confirmed in a second session": two TPU sessions (NB11, NB12) give 4.64 / 4.60 ms against 4.10 / 4.08 ms
+(−11 to −12%) at the same memory and accuracy within 3e-6, so it is the first candidate to become the default once
+the full `tests_gdn2` suite has run on TPU. `mid` is the recommended training preset (4.00 ms, all outputs
+≤ 5e-5) but was measured in one session only; it becomes the recommendation of record after a paired second session.
+`fast` is for runs that can accept 5e-5 at the domain edge; `precise` for reference-grade gradients.
+
 **Threshold for the hybrid presets** (enforced by `tests_gdn2/test_t20_hybrid_contract.py`): fast and mid
 ≤ 5e-4, precise ≤ 1e-4, on natural gates and at g = −4.7 / −5. The measured values above, and those on CPU interpret (≤ 4.0e-5 for fast and mid, ≤ 9.5e-6 for precise), are about 10× lower.
 

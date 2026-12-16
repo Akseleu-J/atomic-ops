@@ -111,12 +111,32 @@ class BLRConfig:
     def with_(self, **kw): return dc.replace(self, **kw)
 
 
-def make_cfg(**kw) -> BLRConfig:
+# Named accuracy / speed points of the hybrid (fused) path, measured on TPU v5e at L=4096, B=16, H=6, D=128
+# (docs/NUMERICS.md, "Hybrid presets"). `base` is the three-kernel default; the others change only the keys listed.
+PRESETS = {
+    "base": {},
+    "hybrid": dict(fused=True, fused_group=8),
+    "fast": dict(fused=True, fused_group=8, b5_mode="split3", wp_dot_mode="bf16x3", b4_dot_mode="bf16x3"),
+    "mid": dict(fused=True, fused_group=8, b3_dot_mode="highest", b5_mode="split3", wp_dot_mode="bf16x3",
+                b4_dot_mode="bf16x3"),
+    "precise": dict(fused=True, fused_group=8, b3_dot_mode="highest", solve_dot_mode="highest", b5_mode="split3",
+                    wp_dot_mode="bf16x3"),
+    "lowmem": dict(fused=True, recompute_bwd=True, fused_group=8, b5_mode="split3", wp_dot_mode="bf16x3",
+                   b4_dot_mode="bf16x3"),
+}
+
+
+def make_cfg(preset: str | None = None, **kw) -> BLRConfig:
     """PROD preset: bt=128, sbs=128, bs2=16, mb=8, btl, bf16x3 (B3), g_max=5.
 
+    ``preset`` selects one of ``PRESETS``; explicit keywords override it.
     g_max is the layer domain, so a smaller bs2 does not widen it; for bs2 > 32
     it shrinks as before (160/bs2).
     """
+    if preset is not None:
+        if preset not in PRESETS:
+            raise ValueError(f"preset must be one of {sorted(PRESETS)}")
+        kw = {**PRESETS[preset], **kw}
     kw.setdefault("g_max", min(5.0, 160.0 / kw.get("bs2", 16)))
     return BLRConfig(**kw)
 

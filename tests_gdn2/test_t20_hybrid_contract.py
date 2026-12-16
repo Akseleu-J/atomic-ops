@@ -10,16 +10,12 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 
-from atomic_gdn2 import make_blr_trainable
+from atomic_gdn2 import PRESETS as CFG_PRESETS, make_blr_trainable
 from test_t16_fused_forward import LABELS, _inputs, _rel, _serial
 from test_t18_math_opts import _cfg
 
-_SPD = dict(wy_eps=0.0, fused=True, fused_group=8, b5_mode="split3", wp_dot_mode="bf16x3")
-PRESETS = {
-    "fast": (dict(_SPD, b4_dot_mode="bf16x3"), 5e-4),
-    "mid": (dict(_SPD, b3_dot_mode="highest", b4_dot_mode="bf16x3"), 5e-4),
-    "precise": (dict(_SPD, b3_dot_mode="highest", solve_dot_mode="highest"), 1e-4),
-}
+# preset name -> threshold (config keys live in atomic_gdn2.PRESETS)
+PRESETS = {"fast": 5e-4, "mid": 5e-4, "precise": 1e-4}
 # decay=None is the natural gate family; floats are |g| per step (g = -decay)
 CASES = {"natural": None, "g4.7": 4.7, "g5": 5.0}
 
@@ -44,10 +40,24 @@ def _kernel(cfg, xs):
 @pytest.mark.parametrize("case", CASES)
 @pytest.mark.parametrize("preset", PRESETS)
 def test_hybrid_preset_within_contract(preset, case):
-    kw, tol = PRESETS[preset]
+    tol = PRESETS[preset]
     xs = _inputs(H=1, L=256, seed=31, decay=CASES[case])
-    ref, got = _reference(xs), _kernel(_cfg(**kw), xs)
+    ref, got = _reference(xs), _kernel(_cfg(preset=preset, wy_eps=0.0), xs)
     errs = {n: _rel(got[n], ref[n]) for n in LABELS}
     worst = max(errs.values())
     print(f"T20 {preset:8s} {case:8s} worst={worst:.2e} " + " ".join(f"{n}={e:.1e}" for n, e in errs.items()))
     assert worst < tol, (preset, case, worst, errs)
+
+
+def test_preset_keys():
+    """The presets differ from the default only in the documented keys and stay on the fused path."""
+    assert CFG_PRESETS["base"] == {}
+    assert set(CFG_PRESETS) == {"base", "hybrid", "fast", "mid", "precise", "lowmem"}
+    for name, kw in CFG_PRESETS.items():
+        cfg = _cfg(preset=name)
+        assert cfg.fused == (name != "base") and cfg.recompute_bwd == (name == "lowmem"), name
+        assert (cfg.b4_dot_mode == "bf16x3") == (name in ("fast", "mid", "lowmem")), name
+        assert (cfg.b3_dot_mode == "highest") == (name in ("mid", "precise")), name
+    assert _cfg(preset="mid", b4_dot_mode="highest").b4_dot_mode == "highest"
+    with pytest.raises(ValueError):
+        _cfg(preset="nope")
