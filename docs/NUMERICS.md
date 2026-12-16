@@ -59,6 +59,30 @@ Forward output and state: ≤ 1e-6 (`highest`), ≤ 4e-5 (default), ≤ 1e-4 (al
 * `wy_eps=1e-3` (training default) adds about 1e-3 of bias, mostly to `db`;
   `wy_eps=0` removes it. Both are within the threshold.
 
+## Hybrid presets (fused forward, backward knobs)
+
+Config keys: `fused`, `recompute_bwd`, `fused_group`, `b5_mode` (`matmul` | `split3`), `b4_dot_mode`,
+`wp_dot_mode`. Three presets, measured on TPU v5e (L=256, D=128, 2 seeds, float64 and 110-digit references
+agree; worst gradient, relative L2) and timed at B=16, L=4096, H=6:
+
+| preset | keys on top of `fused=True, fused_group=8, b5_mode="split3", wp_dot_mode="bf16x3"` | natural | aligned, g = 0 | g = −4.7 | g = −5 | ms |
+|---|---|---|---|---|---|---|
+| base (three kernels) | default modes | 8.9e-6 | 2.0e-4 | 1.3e-5 | 9.5e-6 | 4.60 |
+| fast | `b4_dot_mode="bf16x3"` | 1.1e-5 | 1.9e-4 | 5.0e-5 | 4.3e-5 | 3.55 |
+| mid | fast + `b3_dot_mode="highest"` | 9.5e-6 | 5.0e-5 | 4.4e-5 | 4.4e-5 | 4.00 |
+| precise | `b3_dot_mode="highest", solve_dot_mode="highest"`, `b4_dot_mode` default | 4.0e-6 | 1.4e-5 | 1.5e-5 | 5.2e-6 | 4.58 |
+
+`recompute_bwd=True` keeps only chunk states (34 MB against 168 MB temporary memory at 16×4096) for +25% time on
+`fast`; accuracy is unchanged. `b4_dot_mode="bf16x3"` saves about 10% time but is 3–5× worse at g = −4.7 and −5.
+`solve_dot_mode="highest"` adds nothing once `b4_dot_mode="bf16x3"` is on. Error is flat in sequence length
+(L = 1024, 4096, 16384 measured) and does not accumulate with it.
+
+**Threshold for the hybrid presets** (enforced by `tests_gdn2/test_t20_hybrid_contract.py`): fast and mid
+≤ 5e-4, precise ≤ 1e-4, on natural gates and at g = −4.7 / −5. The measured values above, and those on CPU interpret (≤ 4.0e-5 for fast and mid, ≤ 9.5e-6 for precise), are about 10× lower.
+
+External kernels on the same inputs (fp32): natural 3.2–3.5e-6, aligned 1.2e-5, g = −5 6.3e-4 – 8.3e-4 (they have
+no `g_max` guard).
+
 ## What this means for the first AdamW step
 
 With zero moments the first update is `g / (|g| + 1e-8)`, which turns tiny
