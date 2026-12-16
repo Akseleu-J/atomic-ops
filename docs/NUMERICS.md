@@ -105,6 +105,30 @@ unused by these models: windows beyond 4.5 exist only in the baseline (layers `B
 and make up less than 0.01% of windows. This is a forward measurement on 12k tokens, not a training-dynamics result;
 it says nothing about how much the `dg` error matters when the gate is near −5 during training.
 
+## Clip, sanitize and `wy_eps` on real activations
+
+Inputs (`q, k, v, w, b, g`) were taken from the published 307M and 334M checkpoints at the 8 GDN-2 layers with the
+strongest decay (window mean \|g\| up to 5.00, plus one typical layer per model): 256-token segments, 2 heads, zero
+initial state, `bs2=32` as trained. Kernel (CPU interpret, default modes) against a float64 token-serial reference,
+worst of the nine outputs/gradients, relative L2:
+
+| variant | worst, max over 8 dumps | worst, median | `dg` max | `db` max |
+|---|---|---|---|---|
+| default (`clip=1e4`, `wy_eps=1e-3`) | 9.9e-4 | 8.0e-4 | 7.5e-4 | 9.9e-4 |
+| `wy_eps=0` | 1.7e-5 | 1.2e-5 | 7.2e-6 | 1.7e-5 |
+| `clip=1e30` (sanitize effectively off) | 9.9e-4 | 8.0e-4 | 7.5e-4 | 9.9e-4 |
+| both off | 1.7e-5 | 1.2e-5 | 7.2e-6 | 1.7e-5 |
+
+* **`clip` / `sanitize` never act on these inputs.** Raising the clip changes no output by even one bit (max abs
+  difference 0.0 in all 8 dumps), and every result is finite. Removing it is safe here, but this covers only the 8
+  layer segments above and the gates the trained models produce; it is not a proof for other inputs (the
+  clip still guards against overflow if `|g|` exceeds the domain).
+* **`wy_eps=1e-3` is the whole error.** The ~1e-3 error is bias in `db` that disappears with `wy_eps=0` (1.7e-5 at
+  most). Removing `wy_eps` changes outputs and gradients by up to 4e-3 in absolute value, so a model trained with
+  `wy_eps=1e-3` should be evaluated, not assumed, under `wy_eps=0`. No stability issue appeared without it on the aligned
+  keys of these layers, but the earlier aligned-key stress (`test_t14`) is where `wy_eps` matters, so it stays in the
+  training default until the stress case is re-run without it.
+
 ## What this means for the first AdamW step
 
 With zero moments the first update is `g / (|g| + 1e-8)`, which turns tiny
@@ -123,7 +147,7 @@ gradient errors into large update errors when `|g| ≲ 1e-8`.
   TPU attestations cover the default preset only
   (`attestation/v04-edge-check-20261202`), and the zero-`g` fix has not yet run
   on TPU.
-* Real checkpoint activations were not used, so removing clipping, `sanitize`
+* Real checkpoint activations were used only for 8 layer segments (section "Clip, sanitize and `wy_eps`"); removing clipping, `sanitize`
   or `wy_eps` (as Marin does) is not justified or ruled out here.
 * A bfloat16 training path for 1B would need `b3` and `solve` kept in `bf16x3`;
   `dot_mode=bf16` alone has not been measured.
