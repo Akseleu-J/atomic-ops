@@ -21,6 +21,14 @@ Evidence status: 17 October 2026. This documentation/evidence update leaves both
 - SD describes three input-seed summaries on the recorded VM, not cross-VM reproducibility or a confidence interval. Timing ratios use paired round ratios, so they need not equal ratios of displayed mean latencies.
 - No new peak-HBM measurement is claimed. Historical memory and slope-decomposition numbers have different workloads/protocols and must not be mixed with these direct timings.
 
+## Update, December 2026 (draft)
+
+- **Seed 0/1 parameter-update failures.** A CPU stage attribution over 30 seeds found two defects behind the large first-step sign flips: the B4 diagonal scaling (fixed by `btl_dm_scaling`) and the B3 mask `x<0` instead of `x<=0` for exact `g == 0` (fixed in alpha.6). With both fixed, residual gradient error is distributed, about 100x above the float32 storage floor. This was measured on CPU only; TPU effects (subnormal flushing, MXU bf16x3 accumulation) and the exact seed-1 `decay_a[4]` coordinate on TPU are not covered.
+- **Strong decay.** `dg` accuracy at `|g|` near `g_max` depends on the preset (see `docs/NUMERICS.md`). Gates of the published 307M/334M checkpoints reach `|g| >= 4.5` for about 0.01-0.02% of tokens.
+- **`wy_eps`.** The default `1e-3` adds about 1e-3 bias in `db`; comparisons against a float64 reference need `wy_eps=0.0`.
+- **Presets.** `base` is still the default. `hybrid` meets the rule for a new default but waits for the full test suite on TPU; `mid` has one measurement session. Version coverage is in `docs/VERSIONS.md` (no TPU run on jax 0.12 yet).
+- **Not covered.** bf16 compute speed, multi-chip scaling, full-model MFU, the fla `safe_gate` path.
+
 ## Numerical agreement and optimizer sensitivity
 
 ### Parameter-update gate failures: seeds 0 and 1

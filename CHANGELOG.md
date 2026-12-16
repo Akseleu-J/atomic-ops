@@ -8,6 +8,7 @@
 - Add `ci/check_secrets.py` (credential-shaped strings, values never printed), wired into pre-commit and CI.
 - Add `NOTICE` with acknowledgements; file-by-file provenance confirmation is still open before 1.0.0.
 - Add `constraints-ci.txt`, `docs/VERSIONS.md` (version map), `scripts/make_sbom.py` (CycloneDX SBOM) and a CI `package` job that builds the wheel, installs it into a clean environment and uploads wheel plus SBOM.
+- Add `docs/GUIDE.md` and a December 2026 section in `KNOWN_LIMITATIONS.md`.
 - Add named presets (`make_cfg(preset=...)`); the default stays `base`.
 
 ### Documentation and evidence — 2026-10-17
