@@ -1,0 +1,17 @@
+atomic-ops (atomic_ops, atomic_gdn2)
+Copyright (c) 2026 Omirbay Akseleu. Licensed under the MIT License (see LICENSE).
+
+Acknowledgements. The code in this repository is MIT-licensed work of its author. The following projects are credited
+for methods that influenced it; they are named in code comments next to the places where the method is used:
+
+  - Marin / Levanter (Apache-2.0): masking before exp on diagonal blocks and centred off-diagonal blocks in the
+    chunked GDN-2 kernels (atomic_gdn2/bwd/b4.py, atomic_gdn2/fwd/fused.py, atomic_gdn2/fwd/scores.py).
+  - deltanet-tpu: single-launch fused forward/backward with the dL/dh carry in VMEM scratch, prologue fusion in
+    inference, block inversion for the triangular solve (atomic_gdn2/bwd/fused_bwd.py, atomic_gdn2/fwd/fused.py,
+    atomic_gdn2/fwd/solve.py, atomic_gdn2/inference.py).
+  - flash-linear-attention (MIT): used as an external reference in comparisons and benchmarks only; no source is
+    included in the package.
+
+Before the 1.0.0 release the author confirms, file by file, that no source text was copied from these projects. If
+any was, the corresponding upstream licence text and copyright notice are added to this file. Benchmarks that import
+deltanet-tpu (benchmarks/bench_bwd_deltanet_tpu.py) do so as an optional, separately installed dependency.

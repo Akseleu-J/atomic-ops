@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Package hardening (M6, draft) — 2026-12-16
+
+- Add `atomic_gdn2.__all__` and the public-API snapshot test `tests_gdn2/test_t21_public_api.py`; add `docs/API.md` with the compatibility rules.
+- Add `ci/check_secrets.py` (credential-shaped strings, values never printed), wired into pre-commit and CI.
+- Add `NOTICE` with acknowledgements; file-by-file provenance confirmation is still open before 1.0.0.
+- Add named presets (`make_cfg(preset=...)`); the default stays `base`.
+
 ### Documentation and evidence — 2026-10-17
 
 - Add current four-path timings: 411.75 ± 5.13× peak gradient microbenchmark and 117.76 ± 0.15× synthetic LM step relative to OLD.
