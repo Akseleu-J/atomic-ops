@@ -105,6 +105,17 @@ cause. The failures include t17, which compares two interpret runs with each oth
 exact mechanism is not established. These five modules are therefore pinned to the CPU device (`tests_gdn2/conftest.py`),
 and the compiled TPU kernels are gated by the worker's accuracy mode (T20 thresholds), not by these tests.
 
+**Fourth TPU session (NB15), tests and end-to-end.** With those modules on CPU the full `tests_gdn2` (not slow) on the TPU
+VM gives **92 passed, 1 skipped, 0 failed**. A small-LM training run (4×2048, d=1024, 8 layers, 8 heads, 100 steps,
+global `jax_default_matmul_precision=highest` set by the worker) gave `base` 263.7 ms/step and `hybrid` (H0) 258.8 ms/step
+(−1.9%: the kernel is a small share of the whole step at this size), identical loss trajectory (max |Δloss| 9.5e-7, loss
+5.546 → 3.541). `fast`, `mid`, `precise` and `lowmem` failed to compile in that run: Mosaic "Bad lhs type" on a bf16×bf16
+dot at fp32 contract precision. Cause (reproduced in the jaxpr on CPU): the single-pass bf16 dots (`dot_bf16`,
+`einsum_bf16`, `dot_exact_lhs`) did not pass `precision`, so they inherited a global `highest`. This is a user-visible
+hazard, not only a harness artefact. Fixed by passing `precision=DEFAULT` explicitly (exact for bf16 operands with float32
+accumulation; `tests_gdn2/test_t22_global_precision.py`). The fix is confirmed in the jaxpr only; compiling the four presets
+under a global `highest` on TPU is still to be re-run.
+
 **Threshold for the hybrid presets** (enforced by `tests_gdn2/test_t20_hybrid_contract.py`): fast and mid
 ≤ 5e-4, precise ≤ 1e-4, on natural gates and at g = −4.7 / −5. The measured values above, and those on CPU interpret (≤ 4.0e-5 for fast and mid, ≤ 9.5e-6 for precise), are about 10× lower.
 

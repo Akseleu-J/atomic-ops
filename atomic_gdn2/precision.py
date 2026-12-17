@@ -27,11 +27,13 @@ def einsum_bf16x3(spec, a, b):
 def dot_bf16(a, b):
     """One bfloat16 pass: inputs rounded to bf16, float32 accumulation (the TPU default,
     but explicit, so it is the same on every backend)."""
-    return jnp.dot(a.astype(jnp.bfloat16), b.astype(jnp.bfloat16), preferred_element_type=jnp.float32)
+    return jnp.dot(a.astype(jnp.bfloat16), b.astype(jnp.bfloat16),
+                    precision=DEFAULT, preferred_element_type=jnp.float32)
 
 
 def einsum_bf16(spec, a, b):
-    return jnp.einsum(spec, a.astype(jnp.bfloat16), b.astype(jnp.bfloat16), preferred_element_type=jnp.float32)
+    return jnp.einsum(spec, a.astype(jnp.bfloat16), b.astype(jnp.bfloat16),
+                    precision=DEFAULT, preferred_element_type=jnp.float32)
 
 
 def dot_exact_lhs(m01, x):
@@ -45,9 +47,9 @@ def dot_exact_lhs(m01, x):
         p = r.astype(jnp.bfloat16)
         parts.append(p)
         r = r - p.astype(jnp.float32)
-    acc = jnp.dot(m, parts[2], preferred_element_type=jnp.float32)      # smallest piece first
-    acc = acc + jnp.dot(m, parts[1], preferred_element_type=jnp.float32)
-    return acc + jnp.dot(m, parts[0], preferred_element_type=jnp.float32)
+    acc = jnp.dot(m, parts[2], precision=DEFAULT, preferred_element_type=jnp.float32)      # smallest piece first
+    acc = acc + jnp.dot(m, parts[1], precision=DEFAULT, preferred_element_type=jnp.float32)
+    return acc + jnp.dot(m, parts[0], precision=DEFAULT, preferred_element_type=jnp.float32)
 
 
 def make_dot(mode: str):

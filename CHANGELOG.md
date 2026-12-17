@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed (draft) — 2026-12-17
+
+- Single-pass bfloat16 dots (`dot_bf16`, `einsum_bf16`, `dot_exact_lhs`) now pass `precision=DEFAULT` explicitly. Under a global `jax_default_matmul_precision=highest` they inherited `highest` and Mosaic refused to compile the `fast`, `mid`, `precise` and `lowmem` presets ("Bad lhs type"). Test: `tests_gdn2/test_t22_global_precision.py`.
+- Tests that compare Pallas `interpret=True` runs at 1e-6..1e-5 (t13, t14, t17, t19, t20) run on the CPU device; on a TPU backend the interpreter does not meet that. Full `tests_gdn2` on the TPU VM: 92 passed.
+
 ### Package hardening (M6, draft) — 2026-12-16
 
 - Add `atomic_gdn2.__all__` and the public-API snapshot test `tests_gdn2/test_t21_public_api.py`; add `docs/API.md` with the compatibility rules.
