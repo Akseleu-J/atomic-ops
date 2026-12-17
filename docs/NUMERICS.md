@@ -87,6 +87,20 @@ the full `tests_gdn2` suite has run on TPU. `mid` is the recommended training pr
 ≤ 5e-5) but was measured in one session only; it becomes the recommendation of record after a paired second session.
 `fast` is for runs that can accept 5e-5 at the domain edge; `precise` for reference-grade gradients.
 
+**Third TPU session (NB13, 2026-12-17, order reversed, 5 rounds, jax 0.11.2, libtpu 0.0.48.1, commit `7387421`).**
+Forward+backward, median ms (ratio to `base`), 1x16x4096: base 4.65, hybrid 4.11 (0.88), mid 4.04 (0.87), fast 3.62
+(0.78), precise 4.65 (1.00), lowmem 4.51 (0.97, 34 MB of temporaries against 168 MB). 1x24x8192: base 16.77, hybrid 15.86
+(0.95), mid 15.56 (0.93), fast 14.32 (0.85), precise 17.31 (1.03), lowmem 16.90 (1.01). Accuracy against the CPU float64
+reference (seeds 30, 31; natural, aligned, g = -4.7 and -5): hybrid and base 9e-6 to 1.9e-4 (aligned keys),
+fast 1.9e-4 on aligned keys and at most 5.0e-5 elsewhere, mid at most 5.0e-5, precise at most 1.5e-5. Speed and
+accuracy match NB12, so `mid` is now confirmed in two sessions as well.
+
+**Test suite on TPU: not passing.** `tests_gdn2` (not slow) on the TPU backend gave 72 passed, 20 failed, 1 skipped
+(files t13, t14, t17, t19, t20; all use `interpret=True`, the Pallas interpreter running on the TPU backend). In the same
+session the compiled kernels meet the contract (accuracy above), so the failures are not yet attributed: either the
+interpret path on TPU computes dots at reduced precision, or the float64 references computed on the TPU backend are not
+float64. Until the cause is shown, the default stays `base`.
+
 **Threshold for the hybrid presets** (enforced by `tests_gdn2/test_t20_hybrid_contract.py`): fast and mid
 ≤ 5e-4, precise ≤ 1e-4, on natural gates and at g = −4.7 / −5. The measured values above, and those on CPU interpret (≤ 4.0e-5 for fast and mid, ≤ 9.5e-6 for precise), are about 10× lower.
 

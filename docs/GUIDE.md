@@ -29,7 +29,7 @@ grads = jax.grad(lambda *a: sum(jnp.sum(t ** 2) for t in fn(*a)), argnums=range(
 |---|---|---|---|
 | `base` | default today | 4.60 ms | three-kernel path |
 | `hybrid` | candidate default | 4.08 ms | same accuracy as `base` (within 3e-6) |
-| `mid` | training | 4.00 ms | measured in one session so far |
+| `mid` | training | 4.00 ms | confirmed in two sessions |
 | `fast` | throughput | 3.55 ms | higher error at strong decay, within the T20 contract |
 | `precise` | reference-grade gradients | 4.58 ms | |
 | `lowmem` | memory-bound runs | 4.45 ms | 34 MB instead of 168 MB of temporaries |
