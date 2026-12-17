@@ -97,9 +97,13 @@ accuracy match NB12, so `mid` is now confirmed in two sessions as well.
 
 **Test suite on TPU: not passing.** `tests_gdn2` (not slow) on the TPU backend gave 72 passed, 20 failed, 1 skipped
 (files t13, t14, t17, t19, t20; all use `interpret=True`, the Pallas interpreter running on the TPU backend). In the same
-session the compiled kernels meet the contract (accuracy above), so the failures are not yet attributed: either the
-interpret path on TPU computes dots at reduced precision, or the float64 references computed on the TPU backend are not
-float64. Until the cause is shown, the default stays `base`.
+session the compiled kernels meet the contract (accuracy above). A diagnosis run (NB14) repeated the five files with
+`JAX_DEFAULT_MATMUL_PRECISION=highest`: the same 20 fail with identical numbers, so the default dot precision is not the
+cause. The failures include t17, which compares two interpret runs with each other (no float64 reference) and differ by
+3e-3..5e-3 on TPU versus ~1e-6 on CPU, and t19, where the `split3`/`bf16x3` knobs move results by 2e-3..4e-3 instead of
+≤2e-4. So the Pallas interpreter on the TPU backend does not reproduce float32 at the precision these tests need; the
+exact mechanism is not established. These five modules are therefore pinned to the CPU device (`tests_gdn2/conftest.py`),
+and the compiled TPU kernels are gated by the worker's accuracy mode (T20 thresholds), not by these tests.
 
 **Threshold for the hybrid presets** (enforced by `tests_gdn2/test_t20_hybrid_contract.py`): fast and mid
 ≤ 5e-4, precise ≤ 1e-4, on natural gates and at g = −4.7 / −5. The measured values above, and those on CPU interpret (≤ 4.0e-5 for fast and mid, ≤ 9.5e-6 for precise), are about 10× lower.

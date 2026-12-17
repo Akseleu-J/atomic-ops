@@ -31,3 +31,22 @@ def rel_l2(a, b, floor=1e-8):
 def small_cfg():
     from atomic_gdn2 import make_cfg
     return make_cfg(bt=64, bc=32, score_bs=64, bs2=32, mb=8, max_chunks_per_call=32)
+
+
+# These modules compare Pallas `interpret=True` runs against float64 or against each other at
+# 1e-6..1e-5. On a TPU backend the interpreter's float32 dots/exp do not meet that
+# (NB14: 20 failures, identical with JAX_DEFAULT_MATMUL_PRECISION=highest), while the compiled
+# kernels meet the contract (NB13, worker `acc`). So they run on the CPU device; the compiled
+# TPU kernels are gated by the worker, not by these tests.
+_CPU_PINNED = ("test_t13_zero_decay", "test_t14_numerics_contract", "test_t17_recompute_backward",
+               "test_t19_backward_knobs", "test_t20_hybrid_contract")
+
+
+@pytest.fixture(autouse=True)
+def _pin_interpret_tests_to_cpu(request):
+    import jax
+    if request.module.__name__.split(".")[-1] in _CPU_PINNED:
+        with jax.default_device(jax.devices("cpu")[0]):
+            yield
+    else:
+        yield
