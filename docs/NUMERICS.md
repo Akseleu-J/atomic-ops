@@ -113,8 +113,25 @@ global `jax_default_matmul_precision=highest` set by the worker) gave `base` 263
 dot at fp32 contract precision. Cause (reproduced in the jaxpr on CPU): the single-pass bf16 dots (`dot_bf16`,
 `einsum_bf16`, `dot_exact_lhs`) did not pass `precision`, so they inherited a global `highest`. This is a user-visible
 hazard, not only a harness artefact. Fixed by passing `precision=DEFAULT` explicitly (exact for bf16 operands with float32
-accumulation; `tests_gdn2/test_t22_global_precision.py`). The fix is confirmed in the jaxpr only; compiling the four presets
-under a global `highest` on TPU is still to be re-run.
+accumulation; `tests_gdn2/test_t22_global_precision.py`). Confirmed on TPU in NB16 (below).
+
+**Fifth TPU session (NB16), training step of every preset under a global `highest`.** All six presets compile and run.
+Median step time, ratio to `base`:
+
+| preset | 4×2048, d=1024, 8 heads, 8 layers (100 steps) | 1×8192, d=2048, 16 heads, 4 layers (60 steps) |
+|---|---|---|
+| base | 264.98 ms | 490.16 ms |
+| hybrid | 259.82 ms (0.981) | 487.07 ms (0.994) |
+| fast | 253.12 ms (0.955) | 482.75 ms (0.985) |
+| mid | 259.03 ms (0.978) | 486.45 ms (0.992) |
+| precise | 263.60 ms (0.995) | 491.03 ms (1.002) |
+| lowmem | 261.48 ms (0.987) | 490.10 ms (1.000) |
+
+One session, no interleaving, so differences below about 1% are not resolved. The kernel-level gain (12–22%) becomes
+0.6–4.5% of a whole step here. The loss agrees with `base` within 9.5e-7 at every step and the gradient norm within
+2.2e-7 relative. This is a weak test of training quality: the data is a first-order Markov source, which a model can fit
+without using the memory, and the gates stay near their initial values. It shows that the presets compile, run and do not
+diverge, not that they train a real model equally well.
 
 **Threshold for the hybrid presets** (enforced by `tests_gdn2/test_t20_hybrid_contract.py`): fast and mid
 ≤ 5e-4, precise ≤ 1e-4, on natural gates and at g = −4.7 / −5. The measured values above, and those on CPU interpret (≤ 4.0e-5 for fast and mid, ≤ 9.5e-6 for precise), are about 10× lower.
