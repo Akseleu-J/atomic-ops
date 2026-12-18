@@ -80,12 +80,13 @@ agree; worst gradient, relative L2) and timed at B=16, L=4096, H=6:
 Select a preset with `make_cfg(preset="mid")` (`atomic_gdn2.PRESETS`; explicit keywords override it). `hybrid` is
 the fused path with default dot modes (`fused=True, fused_group=8`), `lowmem` is `fast` with `recompute_bwd=True`.
 
-**Default (M2 decision, 2026-12-16).** The default stays `base` for now. `hybrid` meets the rule "same gates, no
-loss of time, confirmed in a second session": two TPU sessions (NB11, NB12) give 4.64 / 4.60 ms against 4.10 / 4.08 ms
-(−11 to −12%) at the same memory and accuracy within 3e-6, so it is the first candidate to become the default once
-the full `tests_gdn2` suite has run on TPU. `mid` is the recommended training preset (4.00 ms, all outputs
-≤ 5e-5) but was measured in one session only; it becomes the recommendation of record after a paired second session.
-`fast` is for runs that can accept 5e-5 at the domain edge; `precise` for reference-grade gradients.
+**Default (M2 decision, 2026-12-18): `hybrid`.** `BLRConfig()` and `make_cfg()` now run the fused forward
+(`fused=True, fused_group=8`); `make_cfg(preset="base")` (`fused=False`) keeps the three-kernel forward. Reasons:
+forward+backward −12% at 16×4096 and −5% at 24×8192 in repeated TPU sessions, the same memory, accuracy within
+3e-6 of `base`, the full `tests_gdn2` suite passing on the TPU VM, and an identical loss in the training runs below. The
+gain on a whole training step is 0.6–1.9% with dense layers also at `highest` (see the caution below). Measured at D=128 only; `fused_group=8` at larger D is not measured.
+Prefill (`chunk_forward_inference`) has its own kernels and does not use `fused`. `mid` is recommended for training
+(all outputs ≤ 5e-5); `fast` is for runs that accept 5e-5 at the domain edge, `precise` for reference-grade gradients.
 
 **Third TPU session (NB13, 2026-12-17, order reversed, 5 rounds, jax 0.11.2, libtpu 0.0.48.1, commit `7387421`).**
 Forward+backward, median ms (ratio to `base`), 1x16x4096: base 4.65, hybrid 4.11 (0.88), mid 4.04 (0.87), fast 3.62
@@ -128,7 +129,9 @@ Median step time, ratio to `base`:
 | lowmem | 261.48 ms (0.987) | 490.10 ms (1.000) |
 
 One session, no interleaving, so differences below about 1% are not resolved. The kernel-level gain (12–22%) becomes
-0.6–4.5% of a whole step here. The loss agrees with `base` within 9.5e-7 at every step and the gradient norm within
+0.6–4.5% of a whole step here. Caution: the global `highest` also applies to the dense layers of the model (six matmul
+passes instead of one), which inflates the rest of the step, so these shares understate the gain of a normal run with
+default dense precision. A measurement at default precision is pending. The loss agrees with `base` within 9.5e-7 at every step and the gradient norm within
 2.2e-7 relative. This is a weak test of training quality: the data is a first-order Markov source, which a model can fit
 without using the memory, and the gates stay near their initial values. It shows that the presets compile, run and do not
 diverge, not that they train a real model equally well.

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed (draft) — 2026-12-18
+
+- **The default config is now the `hybrid` preset** (`BLRConfig.fused=True`, `fused_group=8`). Results change at the rounding level (within 3e-6 of `base` against float64). `make_cfg(preset="base")` or `fused=False` restores the three-kernel forward. `recompute_bwd=True` no longer needs an explicit `fused=True`.
+- Docs: decode uses the XLA path (already the default of `decode_step`); the README example passed `g, b, w` in place of `w, b, g`, which gives wrong results without an error. The `fuse_prologue` docstring now states the gate formula the code computes.
+
 ### Fixed (draft) — 2026-12-17
 
 - Single-pass bfloat16 dots (`dot_bf16`, `einsum_bf16`, `dot_exact_lhs`) now pass `precision=DEFAULT` explicitly. Under a global `jax_default_matmul_precision=highest` they inherited `highest` and Mosaic refused to compile the `fast`, `mid`, `precise` and `lowmem` presets ("Bad lhs type"). Test: `tests_gdn2/test_t22_global_precision.py`.

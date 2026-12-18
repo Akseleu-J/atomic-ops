@@ -5,6 +5,7 @@ import warnings
 import jax
 import jax.numpy as jnp
 import numpy as np
+import pytest
 
 from atomic_gdn2 import make_blr_trainable, make_cfg
 from atomic_gdn2.fwd import build_scores, wy_solve_leafbatched, recompute_and_scan_slim
@@ -55,10 +56,11 @@ def _serial(q, k, v, w, b, g, h):
     return jnp.moveaxis(o, 0, 2), h
 
 
-def test_fused_trainable_vjps_at_domain_edge():
+@pytest.mark.parametrize("fused", [True, False])     # the default and the `base` preset
+def test_trainable_vjps_at_domain_edge(fused):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        cfg = make_cfg(interpret=True, wy_eps=0.0, fused=True)
+        cfg = make_cfg(interpret=True, wy_eps=0.0, fused=fused)
     xs = _inputs(H=1, L=256, seed=31, decay=cfg.g_max)
 
     def run(fn):

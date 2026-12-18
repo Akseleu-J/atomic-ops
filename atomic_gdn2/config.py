@@ -51,7 +51,7 @@ class BLRConfig:
     # execution
     group: int | None = None         # None -> all chunks
     max_chunks_per_call: int = 32    # longer sequences are segmented (h carried)
-    fused: bool = False              # hybrid forward: scores+solve+scan in one kernel (docs/HYBRID_KERNEL.md)
+    fused: bool = True               # hybrid forward: scores+solve+scan in one kernel (docs/HYBRID_KERNEL.md)
     recompute_bwd: bool = False      # with fused: keep only chunk states, recompute the rest in backward
     fused_group: int | None = 8      # chunks per fused grid step (None -> all); largest divisor of nc used
     stack_dots: bool = True          # one MXU call for matmuls sharing an operand (scores, B4); TPU 1.05-1.06x
@@ -112,9 +112,9 @@ class BLRConfig:
 
 
 # Named accuracy / speed points of the hybrid (fused) path, measured on TPU v5e at L=4096, B=16, H=6, D=128
-# (docs/NUMERICS.md, "Hybrid presets"). `base` is the three-kernel default; the others change only the keys listed.
+# (docs/NUMERICS.md, "Hybrid presets"). `hybrid` equals the default config; `base` is the earlier three-kernel forward.
 PRESETS = {
-    "base": {},
+    "base": dict(fused=False),
     "hybrid": dict(fused=True, fused_group=8),
     "fast": dict(fused=True, fused_group=8, b5_mode="split3", wp_dot_mode="bf16x3", b4_dot_mode="bf16x3"),
     "mid": dict(fused=True, fused_group=8, b3_dot_mode="highest", b5_mode="split3", wp_dot_mode="bf16x3",
@@ -127,7 +127,7 @@ PRESETS = {
 
 
 def make_cfg(preset: str | None = None, **kw) -> BLRConfig:
-    """PROD preset: bt=128, sbs=128, bs2=16, mb=8, btl, bf16x3 (B3), g_max=5.
+    """PROD preset: bt=128, sbs=128, bs2=16, mb=8, btl, bf16x3 (B3), g_max=5, fused forward.
 
     ``preset`` selects one of ``PRESETS``; explicit keywords override it.
     g_max is the layer domain, so a smaller bs2 does not widen it; for bs2 > 32

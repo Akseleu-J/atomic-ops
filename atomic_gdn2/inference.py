@@ -203,10 +203,10 @@ def decode_step(q=None, k=None, v=None, w=None, b=None, g=None, state=None,
     preemption / document boundaries).
 
     fuse_prologue: when True, q/k are RAW (l2-normalized in-kernel), b/w are
-    raw gate logits (sigmoid in-kernel) and g is the pre-softplus projection
-    (g = -min(softplus(g), g_max) in-kernel) — activations never materialize
-    in HBM (deltanet-tpu's prologue-fusion method adapted to our domain
-    contract). Requires cfg.
+    raw gate logits (sigmoid in-kernel) and g is the pre-softplus projection:
+    g = -exp(a_log) * softplus(g + dt_bias), with a_log (H,) and dt_bias (D,)
+    from the checkpoint (both required). Prologue-fusion method adapted from
+    deltanet-tpu.
 
     Returns (o (B, H, D), new_state (B, H, D, D) in state_dtype). Compute is
     float32; storage dtype is state_dtype ("bfloat16" halves state bytes; the

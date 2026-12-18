@@ -27,8 +27,8 @@ grads = jax.grad(lambda *a: sum(jnp.sum(t ** 2) for t in fn(*a)), argnums=range(
 
 | Preset | Use | Forward+backward, 16x4096, TPU v5e | Notes |
 |---|---|---|---|
-| `base` | default today | 4.60 ms | three-kernel path |
-| `hybrid` | candidate default | 4.08 ms | same accuracy as `base` (within 3e-6) |
+| `hybrid` | default | 4.08 ms | same accuracy as `base` (within 3e-6) |
+| `base` | default before 2026-12-18 | 4.60 ms | three-kernel path (`fused=False`) |
 | `mid` | training | 4.00 ms | confirmed in two sessions |
 | `fast` | throughput | 3.55 ms | higher error at strong decay, within the T20 contract |
 | `precise` | reference-grade gradients | 4.58 ms | |
@@ -45,4 +45,5 @@ reference. Dropping it from the training default is pending a re-run of the alig
 ## Inference
 
 `chunk_forward_inference(...)` for prefill (optional `h0`, `segment_ids` or `cu_seqlens` for packed documents) and
-`decode_step(...)` for one token at a time. See `docs/PRODUCTION_CONTRACT.md` for the state and reset contract.
+`decode_step(...)` for one token at a time. Decode runs as plain JAX ops compiled by XLA (`impl="xla"`, the default); the Pallas
+kernel (`impl="pallas"`) was 2.0-3.1x slower on TPU with identical results and is kept for comparison. See `docs/PRODUCTION_CONTRACT.md` for the state and reset contract.

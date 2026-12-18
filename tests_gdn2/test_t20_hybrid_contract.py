@@ -50,8 +50,8 @@ def test_hybrid_preset_within_contract(preset, case):
 
 
 def test_preset_keys():
-    """The presets differ from the default only in the documented keys and stay on the fused path."""
-    assert CFG_PRESETS["base"] == {}
+    """`hybrid` is the default config; `base` is the three-kernel path; the others change only the documented keys."""
+    assert _cfg(preset="hybrid") == _cfg() and CFG_PRESETS["base"] == {"fused": False}
     assert set(CFG_PRESETS) == {"base", "hybrid", "fast", "mid", "precise", "lowmem"}
     for name, kw in CFG_PRESETS.items():
         cfg = _cfg(preset=name)

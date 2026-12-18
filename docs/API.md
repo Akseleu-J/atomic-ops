@@ -27,5 +27,4 @@ in any release (submodules `fwd`, `bwd`, `pipeline`, helpers with a leading unde
 
 ## Open before the freeze
 
-- The default preset is still `base`; the switch to `hybrid` waits for the full `tests_gdn2` suite on TPU.
 - `state_dtype` and `impl` accept values whose set is not yet fixed; the freeze covers the names, not those sets.

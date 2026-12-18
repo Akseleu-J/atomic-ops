@@ -71,7 +71,7 @@ def test_states_mode_keeps_only_chunk_states():
 
 def test_recompute_needs_fused():
     with pytest.raises(ValueError):
-        make_cfg(recompute_bwd=True)
+        make_cfg(fused=False, recompute_bwd=True)
 
 
 def test_recompute_with_blocks_of_two_chunks():

@@ -221,7 +221,7 @@ def test_stability_tau_caps_state():
     g = jnp.zeros((B, H, D))  # no decay: state grows every step
     state = jnp.zeros((B, H, D, D), jnp.float32)
     for _ in range(6):
-        state = decode_step(q, k, v, g, b, w, state, scale,
+        state = decode_step(q, k, v, w, b, g, state, scale,
                             stability_tau=tau, cfg=cfg)[1]
     nrm = np.sqrt((np.asarray(state, np.float64) ** 2).sum(axis=(-2, -1)))
     assert (nrm <= tau * (1.0 + 1e-5)).all(), f"state norm {nrm} exceeds tau {tau}"

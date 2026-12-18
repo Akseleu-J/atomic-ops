@@ -148,7 +148,7 @@ from atomic_gdn2 import decode_step, chunk_forward_inference
 
 # single-token serving step (state carried per sequence):
 #   q, k, v, w, b, g: (B, H, D); state: (B, H, D, D)
-o, state = decode_step(q, k, v, g, b, w, state, scale=1.0,
+o, state = decode_step(q, k, v, w, b, g, state, scale=1.0,
                        reset=reset_rows,            # optional (B,) int/bool
                        state_dtype=jnp.bfloat16,    # halves state bytes
                        stability_tau=32.0)          # optional state-norm cap
